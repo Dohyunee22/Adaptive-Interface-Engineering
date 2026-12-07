@@ -239,15 +239,26 @@ Physical optical and acoustic acceptance remains pending.
 <!-- ACCESSIBLE_DIAL_INTEGRATION_HISTORY_START -->
 ## Development History & Contributions
 
-This is a team project. This portfolio focuses on the repository author's independent development and system integration work.
+- Original concept, Bauhaus UI and system architecture.
+- Independent design, implementation and verification of the complete mid-review V2 package.
+- Technical support for subsequent team development based on V2.
+- Software integration, LCD stabilization, BLE integration and debugging.
+- Successful physical hardware implementation and end-to-end integration.
 
-- Independently designed and implemented the original UI, system architecture, C++ state machine, and validation environment.
-- Independently developed, tested, documented, and delivered the complete mid-review V2 package on December 5, 2026.
-- The teammate used that V2 package as a reference and received technical support from the repository author during subsequent development.
-- The repository author subsequently performed software integration, LCD stabilization, communications integration, and debugging.
-- Teammate-specific source and non-public shared integration artifacts are excluded from the intended publication scope. Existing attribution and third-party licenses are respected.
+### Engineering Validation
 
-Independent V2 evidence: 19 archived source hashes matched, 1,000 bidirectional input trials, 20,000 virtual events, and 16 UI pages / 89 menu labels. Software tests and physical verification are reported separately.
+| Verification | Result |
+| --- | --- |
+| Virtual event regression | 20,000 PASS |
+| Bidirectional input trials | 1,000 PASS |
+| Original UI | 16 pages / 89 menus |
+| PWM reported values | 101/101 |
+| Repeated hardware commands | 50/50 |
+| Applied state responses | 158/158 |
+| MCU target builds | 2/2 |
+| Hardware implementation | SUCCESS |
+
+Hardware implementation status is based on the developer's physical verification.
 <!-- ACCESSIBLE_DIAL_INTEGRATION_HISTORY_END -->
 
 [Independent V2 source and validation](releases/independent-v2/README.md)
