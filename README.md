@@ -10,6 +10,110 @@ Rotary-first interaction · Shared firmware logic · Reproducible verification
 
 [![SIL build](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml/badge.svg?branch=main)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml) [![Angle input tests](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml/badge.svg?branch=main)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml)
 
+
+<!-- PORTFOLIO-OVERVIEW-START -->
+
+## Engineering Overview
+
+Accessible Dial is a rotary human-machine interface
+project combining embedded software, accessible
+interaction design, display rendering, context-aware
+services, and software-in-the-loop validation.
+
+The portfolio focuses on software architecture,
+interaction engineering, integration, and
+reproducible verification.
+
+## Engineering Contributions
+
+| Domain | Scope |
+|---|---|
+| HMI Engineering | Rotary and dwell-based interaction |
+| Software Architecture | State machines and modular services |
+| Embedded Software | ESP32 application integration |
+| Display Engineering | Buffered RGB565 rendering |
+| Communication | BLE, USB and Receiver integration |
+| Context Awareness | Ambient sensing and recommendations |
+| Verification | Deterministic SIL and regression tests |
+| Documentation | Technical evidence and handover records |
+
+## Implemented Application Features
+
+- Continuous brightness control
+- Rotary and dwell-based navigation
+- 16 UI pages and 89 menu options
+- Context-aware ambient recommendations
+- Persistent timer and stopwatch
+- Presets and session management
+- LED matrix and audio feedback
+- Blocks game
+- Input validation and fault recovery
+- Browser-based virtual laboratory
+
+## Validation Highlights
+
+| Verification | Recorded Result |
+|---|---:|
+| Original renderer comparisons | 193/193 PASS |
+| Buffered RGB565 comparisons | 260/260 PASS |
+| WASM reference comparisons | 103/103 PASS |
+| Bidirectional input trials | 1,000 PASS |
+| Boundary sequences | 100 PASS |
+| Virtual UI events | 20,000 PASS |
+| Offline event mappings | 39 PASS |
+| Virtual profile cases | 606 PASS |
+| Synthetic state transitions | 10,000 PASS |
+
+## Display Optimization
+
+| Metric | Before | After |
+|---|---:|---:|
+| Full-frame transfer calls | 225 | 15 |
+
+**93.3% fewer transfer calls.**
+
+This represents a rendering transfer-count
+reduction, not a measured latency improvement.
+
+## Embedded Resource Utilization
+
+| Resource | Used | Available | Utilization |
+|---|---:|---:|---:|
+| RAM | 80,340 B | 327,680 B | 24.5% |
+| Program flash | 1,059,569 B | 1,966,080 B | 53.9% |
+
+Target: ESP32-S3 / Arduino / PlatformIO.
+
+## Validation Scope
+
+The selected LCD and UI baseline was reported
+to operate successfully on physical hardware.
+
+Host-side and SIL results are distinguished
+from physical hardware measurements.
+Physical motor performance and complete
+end-to-end acceptance are not established
+by these software tests.
+
+[Integration validation report](docs/INTEGRATION_VALIDATION_20261207.md)
+
+## Collaboration and Attribution
+
+Accessible Dial includes collaborative development.
+
+This repository documents individual software
+contributions and shared integration results
+without claiming sole authorship of the system.
+
+Collaborator-owned motor-control implementations,
+private firmware archives, calibration data,
+and flash backups are excluded from this update.
+
+Existing licenses and attribution requirements
+remain applicable.
+
+<!-- PORTFOLIO-OVERVIEW-END -->
+
 ## Overview
 
 Accessible Dial is a rotary interface developed for an embedded systems course in 2026. A single dial navigates menus, adjusts connected-device settings and operates local applications. Input handling and output state are separated so the interaction logic can be tested before integrating physical peripherals.
@@ -131,26 +235,3 @@ disconnection after audio playback. Touch remained disabled.
 Physical optical and acoustic acceptance remains pending.
 
 [Detailed validation](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md)
-
-<!-- INTEGRATION-VALIDATION-START -->
-
-## Integration Validation — December 2026
-
-| Metric | Result |
-|---|---:|
-| UI pages | 16 |
-| Menu options | 89 |
-| Renderer comparisons | 193/193 |
-| RGB565 frame comparisons | 260/260 |
-| Boot transfer calls | 225 to 15 |
-| Virtual UI events | 20,000 |
-| RAM utilization | 24.5% |
-| Program flash utilization | 53.9% |
-
-The selected UI baseline was reported to operate
-successfully on physical hardware.
-
-See [Integration Validation](docs/INTEGRATION_VALIDATION_20261207.md)
-for test scope, limitations, and collaboration details.
-
-<!-- INTEGRATION-VALIDATION-END -->
