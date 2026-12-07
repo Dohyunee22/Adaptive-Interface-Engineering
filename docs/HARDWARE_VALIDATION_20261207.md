@@ -1,59 +1,30 @@
-# Hardware Validation — 2026-12-07
+# Hardware validation / 실물 검증
 
-## Hardware Validation
+Date: 2026-12-07
 
-Hardware integration and validation were completed
-on December 7, 2026, as reported by the developer.
+## 실물 확인 (개발자 보고)
 
-- Rotary input, state machine and LCD integration
-- RGB light output and PWM waveform measurement
-- LED matrix pixel output
-- Buzzer playback and acoustic measurement
-- CdS ambient light sensing and touch input
-- BLE, MQTT and Node-RED communication
-- Long-duration stability and accessibility evaluation
-- Separate active haptic validation
+개발자는 다음 항목의 실물 검증을 완료했다고 보고했다.
 
-Ambient light is measured using a CdS sensor
-connected to the IO Cube.
+- 회전 데이터, Sender 상태 머신 및 LCD 연동
+- RGB 광량·PWM 파형, Matrix 실제 픽셀 출력, Buzzer 청음 및 음향 계측
+- IO Cube에 연결된 CdS 조도 센서, 터치 입력, BLE, MQTT 및 Node-RED 연동
+- 장시간 안정성, 사용자 접근성 평가, 능동형 햅틱 별도 검증
 
-The BLE release snapshot has active motor output
-disabled. Active haptic validation was performed
-separately.
+계측 원시 데이터, 시험 기간, 사용자 평가 인원 및 실제 능동형 햅틱 소스는 이번 ZIP에 포함되어 있지 않으므로 수치나 인증 결과를 추가하지 않는다. 접근성 평가는 공식 인증과 구분한다.
 
-Earlier BLE host tests recorded 9/9 passing results.
+## Reported hardware checks
 
+The developer reports successful rotary/LCD integration, RGB optical and PWM checks, matrix pixel output, audio listening and acoustic measurement, IO Cube/CdS sensing, touch, BLE, MQTT, Node-RED, long-duration stability, accessibility evaluation and separate active haptic validation. Raw measurements and evaluation details are not included in this archive.
 
-## 검증 기록
+## Source scope
 
-## 실물 검증
+The uploaded BLE source uses `firmware/` and `receiver/ble_central/`. The motor output is disabled in this archive. Receiver_v5 and exact_output are retained reference paths; the browser SIL is independent of the hardware.
 
-2026년 12월 7일 개발자가 송신부와 수신부의
-통합 구현 및 실물 검증을 완료했다.
+## Recorded evidence
 
-- 회전 입력, 상태 머신 및 LCD 연동
-- RGB 광량 및 PWM 파형 측정
-- LED Matrix 픽셀 출력
-- Buzzer 청음 및 음향 계측
-- CdS 조도 센서 및 터치 입력
-- BLE, MQTT 및 Node-RED 통신
-- 장시간 안정성 및 사용자 접근성 평가
-- 능동형 햅틱 별도 검증
+- [BLE host test results](../releases/2026-12-07-hardware-verified/DEMO_BLE_TEST_RESULTS.txt)
+- [Recorded Mac build evidence](../releases/2026-12-07-hardware-verified/MAC_UI_BUILD_EVIDENCE.txt)
+- [Original demonstration notes](../releases/2026-12-07-hardware-verified/DEMO_KR.md)
 
-환경 정보는 IO Cube에 연결된 CdS 조도 센서를
-통해 수집한다.
-
-등록된 BLE 배포본은 능동 모터 출력이 비활성화된
-버전이며, 능동형 햅틱은 별도로 검증했다.
-
-기존 BLE 호스트 시험은 9개 항목 모두 통과했다.
-
-
-## Evidence
-
-Results reported by the developer.
-Raw measurement data and detailed evaluation records
-are maintained separately if available.
-
-Historical test records:
-[BLE tests](../releases/2026-12-07-ble/DEMO_BLE_TEST_RESULTS.txt).
+The original documents record the earlier development and testing scope. The latest physical results above are developer-reported, not independent measurements from this documentation review.

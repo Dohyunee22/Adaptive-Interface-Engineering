@@ -1,0 +1,59 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f5f2e9">
+<title>햅틱 연결 실험실 · Accessible Dial</title><link rel="stylesheet" href="lab.css"><link rel="stylesheet" href="arcade.css"><link rel="stylesheet" href="music.css"></head>
+<body><main>
+<header class="mast"><a class="wordmark" href="../index.html" aria-label="Accessible Dial 홈">
+<svg viewBox="0 0 62 50" width="49" height="40" aria-hidden="true"><circle cx="23" cy="26" r="17" fill="none" stroke="#254ba3" stroke-width="7"/><circle cx="23" cy="26" r="7" fill="#d5a623"/><path d="M23 5H51v7H23z" fill="#c6372d"/></svg>
+<span>Accessible Dial<small>WHITE EDITION</small></span></a>
+<a class="toplink" href="#instructions">사용 안내 <span aria-hidden="true">↘</span></a></header>
+<section class="intro"><h1>햅틱 연결 실험실</h1><p>조원 공유판 · 실제 모터 구동 비활성 · 참고 모델 사용</p><p>다이얼을 돌리고, 수신기가 실제로 어떤 값을 적용했는지 확인하세요.</p></section>
+<nav class="modes" aria-label="테스트 구성">
+<button data-mode="offline" aria-pressed="true"><span class="option-dot"></span><span>전체 시뮬레이션<small>가상 다이얼 + 가상 케플러</small></span></button>
+<button data-mode="ble" aria-pressed="false"><span class="option-dot"></span><span>Bluetooth로 테스트<small>내 S3 + 가상 케플러</small></span></button>
+<button data-mode="usb" aria-pressed="false"><span class="option-dot"></span><span>USB로 테스트<small>내 S3 + 가상 케플러</small></span></button>
+<button data-mode="serial" aria-pressed="false"><span class="option-dot"></span><span>실물 보드 관찰<small>두 보드 간 BLE · S3 USB 모니터</small></span></button>
+</nav>
+<div id="modebar" class="modebar"><div><span class="presence" id="presence"></span><strong id="route">가상 실험 준비 중</strong><span id="routeInfo"></span></div>
+<div class="toolbar"><button id="wake" hidden>앱 켜기</button><button id="connect" class="solid" hidden>연결</button><button id="release" hidden>연결 해제</button></div></div>
+<p id="feedback" role="status" aria-live="polite"></p>
+<div class="workbench">
+<section class="module transmitter"><div class="module-head"><div><span class="eyebrow">SENDER</span><h2>햅틱 다이얼</h2></div><span id="senderTag" class="tag">가상</span></div>
+<div class="dialstage">
+<div class="dial-chassis"><canvas id="lcd" width="240" height="240" aria-label="다이얼 원형 LCD" tabindex="0"></canvas><div id="lcdWait" class="lcd-wait">프레임 대기</div></div>
+</div>
+<div class="reading" id="lcdRead">LCD 초기화 중</div>
+<div class="rotate" id="turnButtons"><button id="left" aria-label="한 칸 반시계 회전"><span>↶</span> 왼쪽</button><button id="right" aria-label="한 칸 시계 회전">오른쪽 <span>↷</span></button></div>
+<p class="hint" id="inputHint">다이얼을 드래그하거나 방향키로 돌리세요.</p>
+<div class="quick" id="quick"><label>페이지<select id="page"></select></label><label>동작<select id="action"></select></label><button id="execute">실행</button></div>
+</section>
+<section class="module receiver"><div class="module-head"><div><span class="eyebrow">RECEIVER</span><h2>케플러 보드</h2></div><span id="rxTag" class="tag">가상</span></div>
+<div class="board">
+<div class="board-title"><span class="copper-dot"></span><b>KEPLER–ESP A</b><span id="boardType">가상 출력</span></div>
+<div class="parts">
+<div class="matrix-section"><canvas id="matrix" width="178" height="158" aria-label="9열 8행 LED 매트릭스"></canvas><small>9 × 8 MATRIX</small></div>
+<div class="peripherals"><div class="led-wrap"><div id="rgb" class="rgb"></div><small>RGB LED</small></div>
+<div class="sound-part"><div class="sound-wave" id="wave"><i></i><i></i><i></i><i></i><i></i></div><small>BUZZER</small></div></div>
+</div></div>
+<div class="rx-reading"><div><span>요청</span><strong id="requested">—</strong></div><div><span id="levelLabel">가상 적용</span><strong id="applied">—</strong></div><div><span id="dutyLabel">PWM</span><strong id="duty">—</strong></div></div>
+<div id="channels" class="channels" hidden><span>수신기 보고</span><span id="sampleADC">ADC —</span><span id="boardMatrix">매트릭스 —</span><span id="boardBuzzer">부저 —</span></div>
+<p id="receiverHint" class="hint">RGB 세 채널에 같은 8비트 듀티를 적용합니다.</p>
+<div class="actions"><button id="minus">밝기 −</button><button id="plus">밝기 +</button><button id="audio">소리 켜기</button></div>
+<p id="ackText" class="ack-line">새 밝기 요청을 기다립니다.</p>
+</section>
+</div>
+<details class="tools motion-panel" id="motion"><summary id="motionSummary">햅틱과 축 움직임</summary><div class="detail-body"><div class="motion-grid"><div class="motion-face" aria-hidden="true"><i id="targetNeedle"></i><i id="shaftNeedle"></i></div><div><strong id="motionFamily">대기</strong><p id="motionState">공유용 참고 모델 준비 중</p><dl class="motion-values"><div><dt>축 각도</dt><dd id="motionShaft">—</dd></div><div><dt>목표 각도</dt><dd id="motionTarget">—</dd></div><div><dt>구동 명령</dt><dd id="motionTorque">—</dd></div></dl></div></div><p class="hint">파란색은 축, 주황색은 시간 바늘의 목표입니다. 시간 모드는 시작 위치를 0°로 표시합니다. 공유용 단순 모델의 가상 명령입니다. 실제 모터 구동과 무관합니다.</p><div id="motionLocal" class="actions"><button id="motionPush" aria-pressed="false">눌러서 가상 스프링 밀기</button><label><input id="motionHold" type="checkbox">가상 축 붙잡기</label></div></div></details>
+<details class="tools" id="inputs"><summary>입력·연결 조건</summary><div class="detail-body" id="inputsBody">
+<div id="virtualInputs"><label id="rawLabel" for="raw">가상 회전각 <output id="angle">0.0°</output></label><input id="raw" type="range" min="0" max="4095" value="0">
+<div class="switches"><label id="demoLinkLabel"><input id="demoLink" type="checkbox" checked> 수신기 연결</label><label id="healthyLabel"><input id="healthy" type="checkbox" checked> 각도 센서 정상</label><label><input id="ambient" type="checkbox"> 가상 조도 센서</label><label><input id="matrixReady" type="checkbox" checked> 매트릭스 사용</label><label><input id="audioReady" type="checkbox" checked> 부저 사용</label></div>
+<label for="adc">상대 조도 ADC <output id="adcValue">1000</output></label><input id="adc" type="range" min="0" max="4095" value="1000"></div>
+<div id="liveInputs" hidden><label id="ackSwitch"><input id="ackEnabled" type="checkbox" checked> 가상 수신기 ACK 전송</label><p class="hint" id="liveInputsHint"></p>
+<details class="ownership"><summary>실물 케플러 연결 전환</summary><p>가상 수신기와 실물 케플러 중 하나만 다이얼을 점유할 수 있습니다. 가상 수신기를 쓰려면 실물 케플러의 전원을 끄거나, 케플러를 USB에 연결하고 아래에서 해당 포트를 선택하세요.</p>
+<div class="actions"><button id="pauseKepler">실물 케플러 연결 양보</button><button id="resumeKepler">실물 자동 연결 재개</button></div><output id="keplerControlResult" class="hint"></output></details></div></div></details>
+<div class="lower">
+<section class="module tests"><div class="module-head"><div><span class="eyebrow">CHECKS</span><h2 id="testHeading">기능 검증</h2></div><button id="test">검증 실행</button></div>
+<p id="testIntro" class="hint"></p><div id="checks" aria-live="polite"></div>
+<details id="menuReport" class="log" hidden><summary id="menuSummary">메뉴 시험 결과</summary><p class="hint">각 항목은 초기 상태에서 선택한 입력 방식으로 실행했습니다. 데이터나 저장값이 필요한 항목은 펌웨어의 대기·거절 응답도 예상값에 포함합니다.</p><label for="menuSuite">입력 방식 </label><select id="menuSuite"></select> <label for="menuGroup">시험 페이지 </label><select id="menuGroup"></select><div id="menuResults"></div></details><div id="manual" hidden><p class="hint">실물 보드에서 직접 확인한 항목을 표시하세요.</p><label><input type="checkbox" id="ledSeen"> RGB 밝기 변화 확인</label><label><input type="checkbox" id="mxSeen"> 매트릭스 점등 확인</label><label><input type="checkbox" id="heard"> 부저 소리 확인</label></div>
+</section>
+<section class="module instructions" id="instructions"><div class="module-head"><div><span class="eyebrow">GUIDE</span><h2>사용 안내</h2></div></div><ol id="guide"></ol><p class="hint" id="support"></p><a id="usbConsole" href="../accessible/index.html" hidden>USB 모터·앱 제어 콘솔 열기 ↗</a>
+<details class="log"><summary>연결 기록</summary><ol id="events"></ol></details></section>
+</div><section id="coverage"></section>
+</main><script src="../preview/lcd.js"></script><script src="../preview/arcade_pixels.js"></script><script src="../preview/core-data.js"></script><script src="../accessible/protocol.js"></script><script src="../accessible/live_lcd.js"></script><script src="../accessible/menus.js"></script><script src="link.js"></script><script src="kepler.js"></script><script src="menu_expected.js"></script><script src="menu_paths.js"></script><script src="click_expected.js"></script><script src="click-core.js"></script><script src="demo.js"></script><script src="coverage.js"></script><script src="context_model.js"></script><script src="motion.js"></script><script src="arcade.js"></script><script src="music_scores.js"></script><script src="music.js"></script><script src="app.js"></script></body></html>

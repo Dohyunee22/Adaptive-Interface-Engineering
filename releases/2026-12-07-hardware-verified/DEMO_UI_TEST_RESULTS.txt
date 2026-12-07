@@ -1,0 +1,43 @@
+PASS original page 0 / 1 options
+PASS original page 1 / 0 options
+PASS original page 2 / 5 options
+PASS original page 3 / 6 options
+PASS original page 4 / 6 options
+PASS original page 5 / 2 options
+PASS original page 6 / 0 options
+PASS original page 7 / 11 options
+PASS original page 8 / 15 options
+PASS original page 9 / 12 options
+PASS original page 10 / 3 options
+PASS original page 11 / 10 options
+PASS original page 12 / 6 options
+PASS original page 13 / 7 options
+PASS original page 14 / 3 options
+PASS original page 15 / 2 options
+PASS 16 pages, 89 menu labels, 193 original renderer frame comparisons; physical button API rejects input
+PASS 97 kit WASM reference rows from REFERENCE_UI_KIT_V2/samples/synthetic_timer_expected.csv
+PASS 6 kit WASM reference rows from REFERENCE_UI_KIT_V2/samples/synthetic_wrap_expected.csv
+PASS full boot uses 15 transfers instead of 225; aggregate 1755 transfers for 15595 changed tiles
+PASS 260 buffered RGB565 frames match fresh reference; duplicate frames transmit 0 tiles; no direct erase primitives; max 225/225 tiles; host 356 ms
+PASS LCD task: boot fault recovery, deferred snapshot, off/on latest frame, game entry/exit, redraw without new snapshot
+PASS: CSV validation, raw wrap → Timer, dwell/action, stop → Stopwatch, gap/recovery, Light navigation and virtual ACK
+PASS: wrap, reverse, gap, invalid, half-turn, mode/profile reset, rollover, 1000 bidirectional trials
+PASS: 100 timer/stopwatch/game exit and Light request/ACK boundary sequences
+PASS: white boot, shared game board, directional motion, idle exit, result guard, timer mutual exclusion, sensor-loss termination, no brightness change
+PASS: direct actions, virtual ACK, environment deadband, preferences, presets/capsules, settings, failure guards, invalid input, stopwatch accumulation/limit, focus pause/resume/completion and link independence
+PASS: 16 pages, 89 menu labels from C++ controller
+PASS: rotary brightness, virtual pending/ACK, idle exit
+PASS: sensitivity, preset store/restore, scene
+PASS: capsule restore and recall via ACK
+PASS: legacy Activity start redirects to main timer; persistent countdown, stop, resume, persistent stopwatch and reset
+PASS: themes, quiet, save payload
+PASS: sculpture, semantic matrix, original 48-note melody and interruption
+PASS: mock ambient preference teach/preview/apply
+PASS: link loss and sensor failure gate
+PASS: all 88 non-Light menu routes reached using turn/dwell (including guarded/rejected actions)
+PASS: 20,000 deterministic random virtual events and pixel range
+PASS: new rotary status paths; virtual matrix blank on failure; audio unavailable blocks playback and stops sculpture
+PASS: preview survives notice expiry, explicit second rotary approval changes actual virtual value only after ACK
+PASS: loss cancels preview, disabled ambient guard and notice pattern
+PASS: both sample replay CSV outputs match expected files exactly
+PASS original UI host/SIL suite (no target or physical hardware test)

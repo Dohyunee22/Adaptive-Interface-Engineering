@@ -1,0 +1,15 @@
+test_active_low_pwm_and_ack (__main__.DialPair.test_active_low_pwm_and_ack) ... ok
+test_actual_dual_board_software (__main__.DialPair.test_actual_dual_board_software) ... ok
+test_local_music_event_order_and_gating (__main__.DialPair.test_local_music_event_order_and_gating) ... PASS validated music frame, exact capability, gated pitch, 1% PWM, retained first normal note and fresh owner
+ok
+test_mismatched_pwm_readback_never_acknowledges (__main__.DialPair.test_mismatched_pwm_readback_never_acknowledges) ... ok
+test_music_mutes_on_unpolled_board_lease_expiry (__main__.DialPair.test_music_mutes_on_unpolled_board_lease_expiry) ... ok
+test_music_pitch_failure_and_independent_lease (__main__.DialPair.test_music_pitch_failure_and_independent_lease) ... ok
+test_real_optional_adc_and_missing_matrix (__main__.DialPair.test_real_optional_adc_and_missing_matrix) ... ok
+test_real_sender_knob_and_board_music_duty (__main__.DialPair.test_real_sender_knob_and_board_music_duty) ... ok
+test_shift_and_diagnostics (__main__.DialPair.test_shift_and_diagnostics) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 5.760s
+
+OK

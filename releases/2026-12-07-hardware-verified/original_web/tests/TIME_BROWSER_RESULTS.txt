@@ -1,0 +1,1 @@
+PASS: Chromium dial-only: main Timer/Stopwatch, running lock >61s, both stop directions, retained results, natural completion and Light ACK, mobile width

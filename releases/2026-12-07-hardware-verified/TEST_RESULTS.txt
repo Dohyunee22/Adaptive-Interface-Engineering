@@ -1,0 +1,18 @@
+HAPTIC ONE TEAM SHARE — PC verification
+RUN_TESTS.command: exit 0
+PASS reference force, USB identity, I2C failure and disabled motor pins
+PASS all 16 pages / 89 original options; fine angle input, true pending virtual acknowledgement, copied snapshots
+PASS Activity, Timer and Stopwatch use one shared clock and survive screen suspension
+PASS compiled 6x12 game board, sensor-loss finish, MCU virtual ambient, exact 72-pixel frame and 96-note source sequence
+PASS saved-settings CRC, high-contrast edition, suspended dwell cancellation and stale button guards
+PASS all 12 Activity options from physical Select, bounded extremes, virtual I/O cannot falsify encoder health
+PASS GATT app-only RPC, 20-byte fragments, 2 roles+USB/SIL, ownership/isolation, validated ACK, independent ambient TTL, role resets, no motor write
+PASS GATT packet backpressure, epoch reset, malformed writes and stale queued replies
+PASS accessible browser protocol: real app frames, virtual 75→76 pending/ACK, 72 matrix/game cells, 19 notes, link loss and wrap/loss-safe replay CSV
+Native: 75 complete RGB565 frames, unchanged=0, first local update=4/225 tiles, max per scripted transition=61/225
+PASS same 75 full arcade frames across native tiles, uncached native scene and browser pixels; wire bounds.
+PASS all 89 USB menu strings, IDs and ordering match original WASM; accessibility option 90 present
+
+Browser end-to-end: not verified (local browser navigation blocked by environment policy).
+ESP32-S3 target compilation and physical hardware: not tested (toolchain/board unavailable).
+Python syntax: 14 files passed. JavaScript syntax: 37 files passed.

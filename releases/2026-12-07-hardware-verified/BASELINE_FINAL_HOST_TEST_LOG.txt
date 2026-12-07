@@ -1,0 +1,70 @@
+PASS reference force, USB identity, I2C failure and disabled motor pins
+PASS all 16 pages / 89 original options; fine angle input, true pending virtual acknowledgement, copied snapshots
+PASS Activity, Timer and Stopwatch use one shared clock and survive screen suspension
+PASS compiled 6x12 game board, sensor-loss finish, MCU virtual ambient, exact 72-pixel frame and 96-note source sequence
+PASS saved-settings CRC, high-contrast edition, suspended dwell cancellation and stale button guards
+PASS all 12 Activity options from physical Select, bounded extremes, virtual I/O cannot falsify encoder health
+PASS GATT app-only RPC, 20-byte fragments, 2 roles+USB/SIL, ownership/isolation, validated ACK, independent ambient TTL, role resets, no motor write
+PASS GATT packet backpressure, epoch reset, malformed writes and stale queued replies
+PASS accessible browser protocol: real app frames, virtual 75→76 pending/ACK, 72 matrix/game cells, 19 notes, link loss and wrap/loss-safe replay CSV
+Native: 75 complete RGB565 frames, unchanged=0, first local update=4/225 tiles, max per scripted transition=61/225
+PASS same 75 full arcade frames across native tiles, uncached native scene and browser pixels; wire bounds.
+PASS all 89 USB menu strings, IDs and ordering match original WASM; accessibility option 90 present
+PASS LCD task: boot fault recovery, deferred snapshot, off/on latest frame, game entry/exit, redraw without new snapshot
+PASS 260 buffered RGB565 frames match fresh reference; duplicate frames transmit 0 tiles; no direct erase primitives; max 225/225 tiles; host 285 ms
+PASS 91 full/incremental RGB565 frame comparisons
+PASS exact C++/browser LCD pixels for boot and 90 combinations of fonts, glyphs, themes, gauges, charts and blocks
+PASS: CSV validation, raw wrap → Timer, dwell/action, stop → Stopwatch, gap/recovery, Light navigation and virtual ACK
+PASS: wrap, reverse, gap, invalid, half-turn, mode/profile reset, rollover, 1000 bidirectional trials
+PASS: 100 timer/stopwatch/game exit and Light request/ACK boundary sequences
+PASS: white boot, shared game board, directional motion, idle exit, result guard, timer mutual exclusion, sensor-loss termination, no brightness change
+PASS: direct actions, virtual ACK, environment deadband, preferences, presets/capsules, settings, failure guards, invalid input, stopwatch accumulation/limit, focus pause/resume/completion and link independence
+PASS: 16 pages, 89 menu labels from C++ controller
+PASS: rotary brightness, virtual pending/ACK, idle exit
+PASS: sensitivity, preset store/restore, scene
+PASS: capsule restore and recall via ACK
+PASS: legacy Activity start redirects to main timer; persistent countdown, stop, resume, persistent stopwatch and reset
+PASS: themes, quiet, save payload
+PASS: sculpture, semantic matrix, original 48-note melody and interruption
+PASS: mock ambient preference teach/preview/apply
+PASS: link loss and sensor failure gate
+PASS: all 88 non-Light menu routes reached using turn/dwell (including guarded/rejected actions)
+PASS: 20,000 deterministic random virtual events and pixel range
+PASS: new rotary status paths; virtual matrix blank on failure; audio unavailable blocks playback and stops sculpture
+PASS: preview survives notice expiry, explicit second rotary approval changes actual virtual value only after ACK
+PASS: loss cancels preview, disabled ambient guard and notice pattern
+PASS: both sample replay CSV outputs match expected files exactly
+test_actual_dual_board_software (__main__.DialPair.test_actual_dual_board_software) ... ok
+test_local_music_event_order_and_gating (__main__.DialPair.test_local_music_event_order_and_gating) ... PASS validated music frame, exact capability, gated pitch, 1% PWM, retained first normal note and fresh owner
+ok
+test_mismatched_pwm_readback_never_acknowledges (__main__.DialPair.test_mismatched_pwm_readback_never_acknowledges) ... ok
+test_music_mutes_on_unpolled_board_lease_expiry (__main__.DialPair.test_music_mutes_on_unpolled_board_lease_expiry) ... ok
+test_music_pitch_failure_and_independent_lease (__main__.DialPair.test_music_pitch_failure_and_independent_lease) ... ok
+test_real_optional_adc_and_missing_matrix (__main__.DialPair.test_real_optional_adc_and_missing_matrix) ... ok
+test_real_sender_knob_and_board_music_duty (__main__.DialPair.test_real_sender_knob_and_board_music_duty) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 4.261s
+
+OK
+....
+----------------------------------------------------------------------
+Ran 4 tests in 3.925s
+
+OK
+test_note_revision_and_size (__main__.Parsers.test_note_revision_and_size) ... ok
+test_partial_stream_and_zero_value (__main__.Parsers.test_partial_stream_and_zero_value) ... ok
+test_exact_capability_required_before_write (__main__.SketchTrace.test_exact_capability_required_before_write) ... ok
+test_exact_matrix_pixels_and_atomic_receiver_notes (__main__.SketchTrace.test_exact_matrix_pixels_and_atomic_receiver_notes) ... ok
+test_lease_expiry_and_reconnect_do_not_replay_unconfirmed_target (__main__.SketchTrace.test_lease_expiry_and_reconnect_do_not_replay_unconfirmed_target) ... ok
+test_quiet_liveness_and_explicit_network_refresh (__main__.SketchTrace.test_quiet_liveness_and_explicit_network_refresh) ... ok
+test_readback_or_pwm_mismatch_never_acknowledges (__main__.SketchTrace.test_readback_or_pwm_mismatch_never_acknowledges) ... ok
+test_real_notes_and_quiet_stop (__main__.SketchTrace.test_real_notes_and_quiet_stop) ... ok
+test_real_pending_then_device_ack_sequence_and_matrix (__main__.SketchTrace.test_real_pending_then_device_ack_sequence_and_matrix) ... ok
+test_receiver_sequence_divergence (__main__.SketchTrace.test_receiver_sequence_divergence) ... ok
+test_sender_rejects_session_steal_and_drops_link_on_app_exit (__main__.SketchTrace.test_sender_rejects_session_steal_and_drops_link_on_app_exit) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 2.098s
+
+OK

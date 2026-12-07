@@ -1,0 +1,38 @@
+name: Accessible Dial snapshot checks
+
+on:
+  push:
+    paths:
+      - 'releases/2026-12-07-hardware-verified/**'
+      - '.github/workflows/accessible-dial-hardware-snapshot.yml'
+  pull_request:
+    paths:
+      - 'releases/2026-12-07-hardware-verified/**'
+      - '.github/workflows/accessible-dial-hardware-snapshot.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host-and-sil:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: releases/2026-12-07-hardware-verified
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install host and WASM toolchain
+        run: sudo apt-get update && sudo apt-get install -y build-essential clang lld
+      - name: Verify snapshot and run host regression
+        run: bash RUN_RELEASE_CHECKS.command
+      - name: Build WebAssembly and run web regression
+        working-directory: releases/2026-12-07-hardware-verified/original_web
+        run: |
+          bash build.sh
+          for t in test_core test_concept test_handover test_blocks_web; do
+            node "tests/$t.cjs"
+          done
