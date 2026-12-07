@@ -2,53 +2,154 @@
 
 English | [한국어](README_KR.md)
 
-Accessible Dial is a rotary interface developed for an embedded systems course. The ESP32-S3 Sender handles rotary input, application state and LCD rendering. The ESP32 Receiver controls connected peripherals and reports their state over BLE.
+Embedded systems · Distributed control · C++ · FreeRTOS · ESP32-S3 / ESP32 · BLE · WebAssembly
 
-## Features
+A rotary human–machine interface (HMI) that separates user interaction from peripheral control. The project addresses reliable input interpretation, state synchronization across two microcontrollers, display consistency, bounded resource use and repeatable software verification. Developed for an embedded systems course; the software implementation and integration were carried out by the project developer, with team contributions documented separately.
 
-- Rotary and dwell-based navigation (16 screens, 89 menu entries)
-- Continuous RGB brightness control, LED matrix and buzzer
-- Ambient light sensing using a CdS sensor connected to the IO Cube
-- Timer, stopwatch, presets and Blocks game
-- BLE communication, state reports and ACK handling
-- Browser-based WebAssembly simulation
+[Browser SIL demo](https://accessible-dial-white.netlify.app/) · [Hardware validation](docs/HARDWARE_VALIDATION_20261207.md) · [Release notes](docs/RELEASE_NOTES_20261207.md) · [Contributions](CONTRIBUTIONS.md)
 
-MQTT, Node-RED, touch input and active haptics were also tested separately, as reported by the developer. The BLE snapshot below is not an active motor-control release.
+## 1. System architecture
 
-## Source and documentation
+```mermaid
+flowchart LR
+  E[Rotary angle input] --> A[ESP32-S3 Sender]
+  subgraph S[Sender firmware]
+    A --> Q[Event queue]
+    Q --> F[Application state machine]
+    F --> D[Display snapshot]
+    D --> L[Buffered circular LCD]
+    F <--> P[BLE protocol and session]
+  end
+  P <-->|GATT requests and reports| R[ESP32 Receiver]
+  subgraph B[Receiver firmware]
+    R --> O[Output controller]
+    O --> RGB[RGB PWM]
+    O --> M[LED matrix]
+    O --> Z[Buzzer]
+    C[IO Cube CdS] --> R
+    O --> V[Output readback]
+    V --> R
+  end
+```
 
-- [December 7 hardware-confirmed source](releases/2026-12-07-hardware-verified/)
-- [Sender firmware](releases/2026-12-07-hardware-verified/firmware/)
-- [BLE Receiver](releases/2026-12-07-hardware-verified/receiver/ble_central/)
-- [Web simulation source](releases/2026-12-07-hardware-verified/original_web/)
-- [Hardware validation](docs/HARDWARE_VALIDATION_20261207.md)
-- [Release notes](docs/RELEASE_NOTES_20261207.md)
-- [Recorded BLE tests](releases/2026-12-07-hardware-verified/DEMO_BLE_TEST_RESULTS.txt)
-- [Development contributions](CONTRIBUTIONS.md)
+The Sender owns the application state, interprets rotation and dwell, generates UI snapshots, and issues output requests. The Receiver manages peripheral output and reports sensor/capability information and acknowledgements. A separate virtual platform uses selected C++ modules compiled to WebAssembly; it does not control the physical device. Receiver_v5 (including MQTT/Node-RED) and exact_output are retained reference paths, not additional mandatory stages of the current BLE connection.
 
-Earlier repository directories and releases are retained as development history. The December 7 source is the reference for the current BLE integration.
+| Layer | Responsibility | Source |
+|---|---|---|
+| Input | Sensor health, angle wrap, residual movement and dwell | [angle_input.h](releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/src/accessible_kit/angle_input.h), [dial_logic.h](releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/src/accessible_kit/dial_logic.h) |
+| Application | Menu state, transitions, timers, preferences, virtual services | [white_ui_core.h](releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/src/accessible_kit/white_ui_core.h), [AccessibleRuntime.hpp](releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/AccessibleRuntime.hpp) |
+| Transport | Framing, connection epoch, request/response and session ownership | [BleWire.h](releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/BleWire.h), [session.h](releases/2026-12-07-hardware-verified/receiver/ble_central/src/session.h) |
+| Presentation | Snapshot-based LCD rendering and incremental RGB565 transfers | [BufferedLCDPanel.h](releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/BufferedLCDPanel.h) |
+| Hardware abstraction | PWM output/readback, matrix, audio, ambient sensing | [board.h](releases/2026-12-07-hardware-verified/receiver/ble_central/src/board.h) |
+| Verification | Host stubs, protocol integration tests, WASM and browser regression | [tests](releases/2026-12-07-hardware-verified/tests/), [BLE tests](releases/2026-12-07-hardware-verified/receiver/ble_central/tests/), [SIL source](releases/2026-12-07-hardware-verified/original_web/) |
 
-## Validation
+## 2. Implemented functionality
 
-The developer reports successful physical integration on December 7, 2026. Host regression tests were also rerun on the archived source.
+| Subsystem | Function |
+|---|---|
+| Rotary HMI | 16 pages, 89 menu labels; rotation/dwell navigation, sensitivity and settings |
+| Lighting | Continuous 0–100% logical brightness, RGB PWM output and acknowledgement |
+| Context | CdS ambient input through the IO Cube; preference preview, explicit approval and deadband |
+| Visual feedback | Circular LCD, semantic LED matrix, 72-pixel frame handling |
+| Audio | Buzzer, Secret Melody, Sound Sculpture, Quiet mode, capability-dependent playback |
+| Services | Countdown/focus timer, stopwatch, presets, capsules and Blocks game |
+| Communication | BLE Sender/Receiver integration, status reporting, session ownership and recovery |
+| Virtual platform | Browser-based SIL, synthetic sensor input, deterministic input replay |
 
-| Test | Result |
+Touch, MQTT/Node-RED, and active haptic tests are separately reported by the developer. The archived BLE firmware has motor output disabled; it is not the active motor-control implementation.
+
+## 3. Reliability engineering
+
+### 3.1 Input integrity and state-machine design
+
+Angle input is converted to logical movement rather than directly interpreting every sensor value as a command. Wrap-around, reversal, invalid samples, half-turn ambiguity and counter rollover are exercised in the input tests. A sampling gap exceeding 100 ms resets the input baseline, preventing inferred movement across unavailable data. Mode/profile transitions and sensor-loss cases are covered by regression tests.
+
+The application represents interaction as state transitions, with explicit guards for unavailable features and conflicting activities. Timer, stopwatch, game and lighting transitions are tested at boundaries. Ambient recommendations remain previews until confirmed; a pending lighting request is distinguished from acknowledged output.
+
+### 3.2 Task and memory architecture
+
+The application runtime uses a bounded 32-entry event queue, protected by synchronization, and a statically allocated FreeRTOS application task. Non-sample events use a lower queue admission limit. Busy/unavailable conditions return an error instead of silently accepting a command. Display snapshots are shared under a lock, separating state processing from presentation. These are implementation-level resource controls, not measured worst-case scheduling guarantees.
+
+### 3.3 BLE protocol and output consistency
+
+```mermaid
+sequenceDiagram
+  participant S as Sender
+  participant R as Receiver
+  participant O as Output controller
+  R->>S: Identify, role and session open
+  R->>S: Poll application state
+  S-->>R: Session, request ID, target
+  R->>O: Apply requested brightness
+  O-->>R: PWM readback
+  alt Readback matches target
+    R->>S: ACK with session and request ID
+    S-->>R: ACK accepted or rejected
+  else Readback mismatch
+    Note over R,O: No successful ACK
+  end
+  R->>S: Heartbeat and sensor/capability report
+```
+
+- Bounded GATT chunks, line lengths and reply buffers; malformed input and protocol sequencing are checked.
+- Connection epochs and session tokens separate old and current owners. Acknowledgements are tied to requests and validated against logical output readback.
+- Receiver heartbeat and ownership lease: the implementation uses a 2,200 ms lease. Expiry invalidates ownership, blanks the matrix and stops stale audio; generation identifiers prevent old audio plans from becoming current.
+- Optional sensor, matrix and audio capabilities are reported to the Sender. Playback is guarded by connectivity, sensor validity, Quiet state and activity conflicts.
+
+PWM readback verifies the software/peripheral setting; it is not a measurement of emitted light. Lease duration is a configured threshold, not a measured end-to-end recovery bound.
+
+### 3.4 LCD and peripheral consistency
+
+The renderer compares previous and current 240×16 RGB565 strips, updates only changed 16×16 tiles, and skips duplicate frames. The documented strip-buffer footprint is 15,872 bytes. This avoids unnecessary erase/redraw operations and reduces SPI transactions without requiring a full 240×240 framebuffer. Host tests compare incremental output against fresh reference renders and exercise LCD worker recovery, delayed snapshots, power transitions and game entry/exit.
+
+The matrix path checks frame decoding and maintains all 72 logical pixels. A bounded column-shift correction is available for display alignment. Audio plans are revision/generation checked; missing peripherals and connection loss are exercised in tests. Logical range, pixel and buffer tests are distinct from physical waveform, optical and acoustic measurements.
+
+### 3.5 Software-in-the-loop and reproducible builds
+
+Selected C++ logic is compiled to WASM and exercised through a virtual adapter. The same input scenarios can be replayed from CSV; reference renderer comparisons and deterministic random events check state transitions and output consistency. Host stubs allow testing of actual Sender/Receiver software without energizing hardware. GitHub Actions builds the SIL site from source, runs core and Chromium interaction regressions, and creates a checksummed static-site artifact. Snapshot CI separately verifies the archived source and runs its Host/SIL suite.
+
+Generated WASM files are excluded from current Git tracking. The archive restoration utility verifies the six historical artifacts against their original SHA-256 manifests; normal source-based builds remain available.
+
+## 4. Verification evidence
+
+| Test | Recorded result |
 |---|---:|
-| Original renderer comparisons | 193/193 |
-| Buffered RGB565 comparisons | 260/260 |
-| Rotary trials | 1,000 |
-| Virtual input events | 20,000 |
-| BLE host tests | 9/9 |
-| WebAssembly build and four web regression scripts | PASS |
+| Original renderer comparisons | 193/193 PASS |
+| Buffered RGB565 frames | 260/260 PASS |
+| Duplicate LCD frames | 0 tile transfers |
+| Full boot transfer count (host) | 15 vs. 225 baseline tile transfers |
+| WASM sample replay | 103 reference rows PASS |
+| Bidirectional rotary trials | 1,000 PASS |
+| State/ACK boundary sequences | 100 PASS |
+| Non-Light menu routes | 88 exercised (including guards) |
+| Deterministic virtual events | 20,000 PASS |
+| BLE host integration | 9/9 PASS |
+| GitHub PR checks, commit `0a51080` | 4 successful, 0 failed, 1 tag-only job skipped |
 
-The archive contains inactive motor output (`driveOn=false`). Active haptic results are separate. Accessibility evaluation is not formal certification.
+These counts describe test coverage and observed results, not field reliability rates. The original [UI results](releases/2026-12-07-hardware-verified/DEMO_UI_TEST_RESULTS.txt), [BLE results](releases/2026-12-07-hardware-verified/DEMO_BLE_TEST_RESULTS.txt), [Mac build evidence](releases/2026-12-07-hardware-verified/MAC_UI_BUILD_EVIDENCE.txt) and [CI run](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47813239788) are retained as evidence.
 
-## Demo
+The developer reports completion of physical integration and checks on December 7, 2026, including rotation/LCD, RGB optical and PWM checks, matrix, audio, CdS, touch, communications, long-duration operation and accessibility evaluation; active haptics were separately tested. Raw measurement records, duration and participant details are not included in this snapshot. No formal accessibility, functional safety, EMC, automotive qualification or semiconductor production certification is claimed.
 
-[Browser simulation](https://accessible-dial-white.netlify.app/)
+## 5. Engineering relevance
 
-The web simulation runs independently of the physical device. The hosted site is not automatically updated by this source change.
+| Area | Transferable experience demonstrated by this project |
+|---|---|
+| Automotive embedded/HMI | State-machine design, distributed node synchronization, output confirmation, timeout and degraded-state handling |
+| Semiconductor and equipment software | Peripheral interfaces, register/sensor data interpretation, bounded buffers, diagnostic paths and reproducible regression |
+| System architecture and firmware | Layered responsibility, hardware abstraction, RTOS task structure, protocol contracts and resource trade-offs |
+| Verification and validation | Host/SIL separation, fault injection through stubs, boundary tests, reference-output comparison, CI and artifact traceability |
 
-## Development
+This is a microcontroller-based engineering prototype, not an automotive ECU production implementation, ASIC/RTL design, or an ISO 26262-certified system. The relevance is in the design and verification methods, not an assertion of industry qualification.
 
-The project developer authored and integrated the software described here. Existing contributor attribution and third-party licenses are retained.
+## 6. Repository and reproduction
+
+The [December 7 hardware-confirmed snapshot](releases/2026-12-07-hardware-verified/) is the source reference for the current BLE integration. Earlier releases are retained as development history. For host-only verification, clone with full history (not a shallow clone), then run from the repository root:
+
+```bash
+python3 tools/restore_release_wasm.py
+cd releases/2026-12-07-hardware-verified
+shasum -a 256 -c RELEASE_SHA256.txt
+bash RUN_RELEASE_CHECKS.command
+```
+
+For web-only verification, see [SIL build instructions](releases/2026-12-07-hardware-verified/original_web/README.md). The hosted demo is independent of physical hardware and is not automatically redeployed by README changes. See [hardware validation](docs/HARDWARE_VALIDATION_20261207.md), [release notes](docs/RELEASE_NOTES_20261207.md), and [contributions](CONTRIBUTIONS.md) for scope and attribution.
