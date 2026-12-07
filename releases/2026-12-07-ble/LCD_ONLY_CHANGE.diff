@@ -1,0 +1,15 @@
+--- a/firmware/HapticKnobAutoTune/RoundLCD.h
++++ b/firmware/HapticKnobAutoTune/RoundLCD.h
+@@ -61,8 +61,11 @@
+     }
+     const bool got=xQueueReceive(mailbox,&f,pdMS_TO_TICKS(100)+1)==pdTRUE;
+     seen=seen||got;
++    // A snapshot received during the logo interval remains pending until drawn.
++    // The mailbox can be empty after the interval; do not lose that update.
++    if (got) redraw=true;
+ 
+-    if (seen && (got||redraw) && (uint32_t(millis()-bootAt)>=900u||f.state==3)) {
++    if (seen && redraw && (uint32_t(millis()-bootAt)>=900u||f.state==3)) {
+       if (f.app.active&&f.state!=3) panel.show(lcd,f.app);
+       else panel.show(lcd,motorView(f));
+       redraw=false;

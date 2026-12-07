@@ -1,0 +1,1 @@
+PASS: browser feature data, preference observation, capsule preset snapshot, audio mute and sculpture note/exit

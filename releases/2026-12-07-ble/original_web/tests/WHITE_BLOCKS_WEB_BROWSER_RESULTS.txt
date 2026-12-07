@@ -1,0 +1,2 @@
+PASS: Chromium default White and shortcuts, 16 sidebar pages, click/tap directions, persistent timer/stopwatch and locks, game movement and idle exit, Light ACK, three-item gallery, mobile width
+PASS: Chromium in-memory MP4: native controls, dimensions, no autoplay, playback, mutual pause, tab pause, mobile no overflow.

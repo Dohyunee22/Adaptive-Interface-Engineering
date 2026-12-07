@@ -1,0 +1,59 @@
+PASS: 39 event mappings, malformed input, unknown event, distinct confirmation categories
+OFFLINE REVIEW - no physical feedback or hardware test
+line	event	category	meaning
+2	VALUE_CHANGED	request	Requested setting changed
+3	SIM_APPLIED	simulation	Simulated application only
+4	ENDPOINT	limit	Logical setting limit reached
+5	LINK_LOST	fault	Connection lost
+6	NOT_READY	blocked	Input not ready
+7	RECEIVER_ONLINE_SYNC_REQUIRED	sync_required	Online; synchronization required
+8	SYNCED	sync	State query synchronized
+9	VALUE_CHANGED	request	Requested setting changed
+10	ACK_APPLIED	reported_applied	Receiver reports PWM setting applied
+11	SENSOR_LOST	fault	Sensor lost
+12	SENSOR_READY	recovery	Sensor reports ready
+13	UNKNOWN_FUTURE_EVENT	unknown	Unrecognized event; review source
+SUMMARY (event occurrences, not trial success rate)
+blocked: 1
+fault: 2
+limit: 1
+recovery: 1
+reported_applied: 1
+request: 2
+simulation: 1
+sync: 1
+sync_required: 1
+unknown: 1
+ignored lines: 1
+PASS: synthetic preview, 606 profile/direction cases, 10000 seeded state transitions
+line,label,desired,synthetic_applied,profile,link,sensor,synchronized
+2,PREVIEW_STATUS,0,0,1,1,1,1
+3,PREVIEW_PROFILE_CHANGED,0,0,25,1,1,1
+4,PREVIEW_REQUEST_CHANGED,25,0,25,1,1,1
+5,PREVIEW_SYNTHETIC_APPLIED,25,25,25,1,1,1
+6,PREVIEW_REQUEST_CHANGED,100,25,25,1,1,1
+7,PREVIEW_SYNTHETIC_APPLIED,100,100,25,1,1,1
+8,PREVIEW_LOGICAL_LIMIT,100,100,25,1,1,1
+9,PREVIEW_REQUEST_CHANGED,75,100,25,1,1,1
+10,PREVIEW_SYNTHETIC_APPLIED,75,75,25,1,1,1
+11,PREVIEW_LINK_LOST,75,-1,25,0,1,0
+12,PREVIEW_INPUT_BLOCKED,75,-1,25,0,1,0
+13,PREVIEW_SYNC_REQUIRED,75,-1,25,1,1,0
+14,PREVIEW_INPUT_BLOCKED,75,-1,25,1,1,0
+15,PREVIEW_SYNTHETIC_SYNC,50,50,25,1,1,1
+16,PREVIEW_SENSOR_LOST,50,50,25,1,0,1
+17,PREVIEW_INPUT_BLOCKED,50,50,25,1,0,1
+18,PREVIEW_SENSOR_RESTORED,50,50,25,1,1,1
+19,PREVIEW_NO_CHANGE,50,50,25,1,1,1
+20,PREVIEW_REQUEST_CHANGED,75,50,25,1,1,1
+21,PREVIEW_SYNTHETIC_APPLIED,75,75,25,1,1,1
+22,PREVIEW_PROFILE_CHANGED,75,75,1,1,1,1
+23,PREVIEW_NO_CHANGE,75,75,1,1,1,1
+24,PREVIEW_REQUEST_CHANGED,76,75,1,1,1,1
+25,PREVIEW_SYNTHETIC_APPLIED,76,76,1,1,1,1
+26,PREVIEW_PROFILE_CHANGED,76,76,10,1,1,1
+27,PREVIEW_REQUEST_CHANGED,70,76,10,1,1,1
+28,PREVIEW_SYNTHETIC_APPLIED,70,70,10,1,1,1
+29,PREVIEW_INVALID_ANGLE,70,70,10,1,1,1
+30,PREVIEW_STATUS,70,70,10,1,1,1
+PASS: CSV output and 7 malformed scenario input cases

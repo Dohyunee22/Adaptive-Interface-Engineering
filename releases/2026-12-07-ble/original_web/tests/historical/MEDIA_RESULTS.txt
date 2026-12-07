@@ -1,0 +1,4 @@
+PASS: Node WASM regression; 74 menu labels; 20,000 deterministic events.
+PASS: Existing Chromium in-memory browser regression.
+PASS: Chromium in-memory original MP4 playback; metadata dimensions; no autoplay; mutual pause; tab pause; mobile layout.
+LIMIT: Local file URL navigation blocked by environment; test embeds original media in memory only. Deployed URL delivery and audio audibility not verified.

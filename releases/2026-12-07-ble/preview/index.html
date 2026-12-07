@@ -1,0 +1,39 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accessible Dial · White Edition</title><link rel="stylesheet" href="studio.css">
+</head><body><main>
+<header><div class="logo"><svg viewBox="0 0 470 145" aria-label="Accessible Dial White Edition" role="img" xmlns="http://www.w3.org/2000/svg">
+ <circle cx="65" cy="72" r="42" stroke="#254BA3" stroke-width="15" fill="none"/>
+ <circle cx="65" cy="72" r="18" fill="#E2A719"/>
+ <rect x="65" y="22" width="64" height="15" fill="#C93424"/>
+ <line x1="178" y1="8" x2="178" y2="135" stroke="#222222" stroke-width="1.2"/>
+ <g font-family="Arial,sans-serif" fill="#171717">
+ <text x="211" y="48" font-size="44" font-weight="700" letter-spacing="-.8">Accessible</text>
+ <text x="211" y="91" font-size="44" font-weight="700" letter-spacing="-.8">Dial</text>
+ <text x="212" y="120" font-size="10" letter-spacing="2">WHITE EDITION</text>
+ </g>
+ </svg></div><div class="meta">WHITE EDITION<br>V2 · 가상 수신기</div></header>
+<div class="intro"><h1>Virtual Lab</h1><a href="../accessible/index.html">기기 연결 화면 →</a></div>
+<div class="grid" id="lab" inert>
+<section class="panel"><h2>다이얼 LCD</h2>
+<canvas id="lcd" width="240" height="240" aria-label="가상 원형 LCD"></canvas>
+<output id="lcdText" class="readable"></output>
+<div class="row"><button id="left">← 왼쪽 회전</button><button id="right">오른쪽 회전 →</button></div>
+<p class="small">방향키, 휠 또는 화면 두르기로 회전합니다. 메뉴에서 1.5초 정지하면 편집에 들어가고, 항목을 바꾼 뒤 2초 정지하면 적용됩니다.</p>
+</section>
+<section class="panel"><h2>메뉴 바로가기</h2>
+<label for="page">페이지</label><select id="page"></select>
+<label for="option">동작</label><select id="option"></select>
+<div class="row"><button class="primary" id="apply">동작 실행</button><button id="home">조명으로</button></div>
+<output id="notice" role="status"></output>
+<hr>
+<h2>가상 수신기</h2>
+<div class="stats"><div>REQUEST<strong class="metric" id="desired">–</strong></div><div>APPLIED<strong class="metric" id="actual">–</strong></div><div>STEP<strong class="metric" id="step">–</strong></div></div>
+<div class="receiver"><canvas id="matrix" width="126" height="112" aria-label="가상 9×8 매트릭스"></canvas>
+<div><button id="audio">확인음 듣기</button><p id="soundState" class="small">브라우저 오디오 꺼짐</p></div></div>
+</section>
+</div>
+<details><summary>센서·연결 실험</summary><div class="grid settings">
+<div><label><input type="checkbox" id="link" checked> 수신기 연결</label><label><input type="checkbox" id="healthy" checked> 각도 센서 정상</label><label><input type="checkbox" id="ambient"> 조도 센서 활성화</label><label for="adc">상대 조도 ADC <output id="adcValue">1000</output></label><input id="adc" type="range" min="0" max="4095" value="1000"></div>
+<div><label><input type="checkbox" id="matrixOn" checked> 매트릭스 연결</label><label><input type="checkbox" id="soundOn" checked> 음향 수신기 연결</label><label for="raw">각도 입력 <output id="angleValue">0.0°</output></label><input id="raw" type="range" min="0" max="4095" value="0"><button id="restart">실험 다시 시작</button></div>
+</div></details><p class="small" id="engine" role="status">V2 시뮬레이터를 여는 중…</p>
+</main><script src="lcd.js"></script><script src="core-data.js"></script><script src="studio.js"></script></body></html>

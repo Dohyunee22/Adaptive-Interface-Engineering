@@ -1,237 +1,36 @@
 # Accessible Dial
 
-English | [한국어](README_KR.md)
+[한국어](README_KO.md)
 
-<img src="docs/portfolio/media/white-studio-banner.svg" alt="Accessible Dial — White Studio" width="360" />
+Accessible Dial is an embedded rotary interface for controlling lighting, audio and other device functions. The ESP32-S3 sender and ESP32 receiver communicate over BLE. The sender provides a round LCD interface; the receiver handles external peripherals.
 
-ESP32-S3 / ESP32 · Embedded C++ · WebAssembly · MQTT
+## Features
 
-Rotary-first interaction · Shared firmware logic · Reproducible verification
+- Rotary input and round LCD menus (16 pages, 89 menu labels)
+- BLE communication, state synchronization and acknowledgements
+- RGB lighting, LED matrix, ambient light sensing and audio feedback
+- Timer, stopwatch, games and presets
+- Browser-based software-in-the-loop (SIL) simulation
 
-[![SIL build](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml/badge.svg?branch=main)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml) [![Angle input tests](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml/badge.svg?branch=main)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml)
+## Source layout
 
+| Directory | Description |
+| --- | --- |
+| [`firmware/`](releases/2026-12-07-ble/firmware/) | ESP32-S3 sender |
+| [`receiver/ble_central/`](releases/2026-12-07-ble/receiver/ble_central/) | ESP32 BLE receiver |
+| [`original_web/`](releases/2026-12-07-ble/original_web/) | Browser simulation |
+| [`host/`](releases/2026-12-07-ble/host/) | Host-side integration |
+| [`tests/`](releases/2026-12-07-ble/tests/) | Software tests |
+| [`docs/release/2026-12-07/`](releases/2026-12-07-ble/docs/release/2026-12-07/) | Release and validation records |
 
-<!-- PORTFOLIO-OVERVIEW-START -->
+## Validation
 
-## Engineering Overview
+The integrated hardware prototype was tested by the developer on December 7, 2026. The sender and receiver operated normally during the demonstration. Earlier build logs record successful compilation for both targets, and the BLE host test suite records 9/9 passing tests.
 
-Accessible Dial is a rotary human-machine interface
-project combining embedded software, accessible
-interaction design, display rendering, context-aware
-services, and software-in-the-loop validation.
+The browser simulation is separate from the physical prototype. Active motor output is disabled in this BLE release.
 
-The portfolio focuses on software architecture,
-interaction engineering, integration, and
-reproducible verification.
-
-## Engineering Contributions
-
-| Domain | Scope |
-|---|---|
-| HMI Engineering | Rotary and dwell-based interaction |
-| Software Architecture | State machines and modular services |
-| Embedded Software | ESP32 application integration |
-| Display Engineering | Buffered RGB565 rendering |
-| Communication | BLE, USB and Receiver integration |
-| Context Awareness | Ambient sensing and recommendations |
-| Verification | Deterministic SIL and regression tests |
-| Documentation | Technical evidence and handover records |
-
-## Implemented Application Features
-
-- Continuous brightness control
-- Rotary and dwell-based navigation
-- 16 UI pages and 89 menu options
-- Context-aware ambient recommendations
-- Persistent timer and stopwatch
-- Presets and session management
-- LED matrix and audio feedback
-- Blocks game
-- Input validation and fault recovery
-- Browser-based virtual laboratory
-
-## Validation Highlights
-
-| Verification | Recorded Result |
-|---|---:|
-| Original renderer comparisons | 193/193 PASS |
-| Buffered RGB565 comparisons | 260/260 PASS |
-| WASM reference comparisons | 103/103 PASS |
-| Bidirectional input trials | 1,000 PASS |
-| Boundary sequences | 100 PASS |
-| Virtual UI events | 20,000 PASS |
-| Offline event mappings | 39 PASS |
-| Virtual profile cases | 606 PASS |
-| Synthetic state transitions | 10,000 PASS |
-
-## Display Optimization
-
-| Metric | Before | After |
-|---|---:|---:|
-| Full-frame transfer calls | 225 | 15 |
-
-**93.3% fewer transfer calls.**
-
-This represents a rendering transfer-count
-reduction, not a measured latency improvement.
-
-## Embedded Resource Utilization
-
-| Resource | Used | Available | Utilization |
-|---|---:|---:|---:|
-| RAM | 80,340 B | 327,680 B | 24.5% |
-| Program flash | 1,059,569 B | 1,966,080 B | 53.9% |
-
-Target: ESP32-S3 / Arduino / PlatformIO.
-
-## Validation Scope
-
-The selected LCD and UI baseline was reported
-to operate successfully on physical hardware.
-
-Host-side and SIL results are distinguished
-from physical hardware measurements.
-Physical motor performance and complete
-end-to-end acceptance are not established
-by these software tests.
-
-[Integration validation report](docs/INTEGRATION_VALIDATION_20261207.md)
-
-## Collaboration and Attribution
-
-Accessible Dial includes collaborative development.
-
-This repository documents individual software
-contributions and shared integration results
-without claiming sole authorship of the system.
-
-Collaborator-owned motor-control implementations,
-private firmware archives, calibration data,
-and flash backups are excluded from this update.
-
-Existing licenses and attribution requirements
-remain applicable.
-
-<!-- PORTFOLIO-OVERVIEW-END -->
-
-## Overview
-
-Accessible Dial is a rotary interface developed for an embedded systems course in 2026. A single dial navigates menus, adjusts connected-device settings and operates local applications. Input handling and output state are separated so the interaction logic can be tested before integrating physical peripherals.
-
-The browser lab uses selected firmware C++ modules compiled to WebAssembly for software-in-the-loop (SIL) testing.
-
-**Current milestone:** SIL v1.1.0 verified; both ESP32 targets built; partial USB-only Receiver bench validation recorded on December 5, 2026. Physical Sender integration and full system acceptance remain open.
-
-| Target builds | Receiver setting sweep | Repeated commands | Audio audition |
-| :---: | :---: | :---: | :---: |
-| **2 / 2** | **101 / 101** | **50 / 50** | **29 patterns × 3 completed cycles** |
-
-[Hardware evidence](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [Diagnostic tools](tools/hardware-validation/README.md)
-
-## Demo
-
-<a href="https://accessible-dial-white.netlify.app/">
-  <img src="docs/portfolio/media/sil-light-preview.png" alt="SIL demo: rotary controls, LCD and virtual brightness" width="680" />
-</a>
-
-[Open virtual lab](https://accessible-dial-white.netlify.app/) · [Download SIL v1.1.0](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/releases/tag/sil-v1.1.0) · [Design gallery](docs/portfolio/DESIGN_GALLERY.md)
-
-*Source-built SIL screenshot. Rotate the dial to navigate, change brightness or use Timer, Stopwatch and Blocks.*
-
-## Architecture
-
-```mermaid
-flowchart LR
-    I[Rotary input] --> A[Input adapter]
-    A --> C[C++ controller]
-    C --> L[LCD / local services]
-    C -->|MQTT request| R[ESP32 Receiver]
-    R -->|State report| C
-    C -. Shared modules .-> W[WASM / SIL lab]
-```
-
-The diagram shows the intended firmware structure and its shared SIL model. The ESP32-S3 Sender owns interaction and display state; the ESP32 Receiver owns connected outputs and state reports. The browser supplies virtual input, time and receiver reports. Physical MQTT integration is not yet verified.
-
-## Implementation
-
-- **Input ownership.** The active mode determines whether rotation browses pages, changes a value or controls a local application. Running timers and games consume their own input.
-- **Request and report.** Requested brightness and confirmed brightness are separate states. A matching report updates the confirmed value; stale reports and link failures are handled by the state logic.
-- **Shared controller.** The SIL build uses 15 common headers from the maintained firmware tree. An offline angle replay tool exercises the same UI model using timestamped CSV samples.
-
-[Controller notes](docs/portfolio/ENGINEERING_CASE_STUDY.md) · [Firmware and source layout](docs/portfolio/SOURCE_OWNERSHIP.md) · [Angle replay](tools/angle-input-porting/README.md)
-
-## Verification
-
-### Software-in-the-loop — v1.1.0
-
-| Check | Coverage |
-|---|---|
-| Core regression | 5 suites; 20,000 fixed-seed virtual events |
-| Menu navigation | 88 non-Light routes, including guarded actions |
-| ACK boundary | 100 timer, stopwatch and game exit sequences |
-| Chromium | Desktop and mobile interaction, app locks and virtual ACK |
-
-[Release CI run](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47157536520) · [Test records](docs/portfolio/VERIFICATION.md)
-
-### Target build and Receiver bench — 2026-12-05
-
-| Check | Result | Evidence scope |
-|---|---:|---|
-| ESP32-S3 Sender target build | PASS | Cross-compilation; RAM 7.4%, program flash 14.3% |
-| ESP32 Receiver target build | PASS | Cross-compilation; RAM 8.7%, program flash 30.7% |
-| Kepler-ESP-A deployment | PASS | Upload, flash-write verification and earlier startup logs |
-| PWM setting sweep | 101/101 | UART-reported setting and 8-bit duty value |
-| Repeated setting commands | 50/50 | Observed command-level success in this trial |
-| Applied records | 158/158 | Sequence continuity and Matrix status reported as `ok` |
-| Audio audition | 87 completed executions | 29 patterns across 3 complete cycles in a temporary test build |
-
-The Receiver transcript contains 188 passing records from a partial diagnostic run. These overlapping counts are not independent reliability trials. PWM duty reports do not establish measured waveforms or optical output; audio completion does not establish acoustic accuracy. The temporary audition build was replaced by the standard diagnostic firmware; the last restore log ends at reset.
-
-[Detailed bench report](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [Receiver result records](docs/portfolio/evidence/2026-12-05/receiver_partial_results.csv) · [Reproducible USB diagnostics](tools/hardware-validation/README.md)
-
-### Acceptance status
-
-- **Verified within recorded scope:** SIL regression, both target builds, Receiver upload/startup and the recorded UART command tests.
-- **Pending:** physical RGB/Matrix and acoustic measurements, touch response, CdS ambient sensing, Sender rotary/LCD integration, live MQTT/Node-RED communication, long-duration stability and active haptics.
-- **Excluded:** REAL CUBE environmental sensing. CdS remains the planned ambient-light input.
-
-SIL release evidence, bench evidence and final system acceptance are maintained separately.
-
-## Build & run — SIL
-
-Requirements: clang++ with wasm32 support, wasm-ld, Node.js 22 and Python 3.
-
-```bash
-cd hardware-handover/web/white-studio-minimal
-bash build.sh
-bash test.sh
-python3 -m http.server 8000 --bind 127.0.0.1 --directory site
-```
-
-Open http://127.0.0.1:8000. Generated HTML and WASM are kept out of Git; tagged SIL releases package the tested site with a SHA-256 checksum.
-
-[Browser test setup](hardware-handover/web/white-studio-minimal/README.md) · [Hardware scope](docs/portfolio/HARDWARE_AND_ADAPTIVE_IOT.md) · [Source layout](docs/portfolio/SOURCE_OWNERSHIP.md)
-
-## Project scope
-
-Software and interface integration: interaction requirements, controller and browser integration, test coordination and release preparation. [Project responsibilities](CONTRIBUTIONS.md) · [Development history](docs/portfolio/DEVELOPMENT_MILESTONES.md)
-
-## Hardware demonstration — 2026-12-05
-
-The Receiver completed a full USB bench demonstration.
-
-| Validation | Result |
-|---|---|
-| Matrix detection recovery | PASS |
-| Applied command responses | 70/70 |
-| Matrix mode selection | 15/15 |
-| Audio audition | 29 patterns x 2 cycles |
-| Invalid input rejection | 3/3 |
-| State preservation | PASS |
-| Full demonstration | EXIT 0 |
-
-The second demonstration was interrupted by USB
-disconnection after audio playback. Touch remained disabled.
-Physical optical and acoustic acceptance remains pending.
-
-[Detailed validation](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md)
+- [BLE test results](releases/2026-12-07-ble/DEMO_BLE_TEST_RESULTS.txt)
+- [UI test results](releases/2026-12-07-ble/DEMO_UI_TEST_RESULTS.txt)
+- [Hardware validation](releases/2026-12-07-ble/docs/release/2026-12-07/HARDWARE_VALIDATION.md)
+- [Release notes](releases/2026-12-07-ble/docs/release/2026-12-07/RELEASE_NOTES.md)
+- [Team handover](releases/2026-12-07-ble/docs/release/2026-12-07/HANDOVER.md)

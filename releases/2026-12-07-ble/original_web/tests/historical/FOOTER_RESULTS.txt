@@ -1,0 +1,3 @@
+PASS: footer visible in all four tabs on desktop and mobile; original gallery board loads; removed redundant explanations; no horizontal overflow.
+PASS: prior C++/WASM, JavaScript, gallery PNG and other source files are byte-identical.
+PASS: existing Node core and Chromium regression tests rerun.

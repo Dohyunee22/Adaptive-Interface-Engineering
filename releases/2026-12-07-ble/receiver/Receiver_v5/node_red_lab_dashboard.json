@@ -1,0 +1,840 @@
+[
+  {
+    "id": "dial_tab",
+    "type": "tab",
+    "label": "Accessible Dial Receiver",
+    "disabled": false,
+    "info": "Local MQTT control and dashboard. Import, configure broker, Deploy."
+  },
+  {
+    "id": "dial_broker",
+    "type": "mqtt-broker",
+    "name": "Local Mosquitto",
+    "broker": "127.0.0.1",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "30",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willPayload": "",
+    "willMsg": {}
+  },
+  {
+    "id": "v0",
+    "type": "inject",
+    "z": "dial_tab",
+    "name": "Virtual dial 0%",
+    "x": 140,
+    "y": 70,
+    "wires": [
+      [
+        "virtual"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "0",
+    "payloadType": "num"
+  },
+  {
+    "id": "v1",
+    "type": "inject",
+    "z": "dial_tab",
+    "name": "Virtual dial 25%",
+    "x": 140,
+    "y": 110,
+    "wires": [
+      [
+        "virtual"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "25",
+    "payloadType": "num"
+  },
+  {
+    "id": "v2",
+    "type": "inject",
+    "z": "dial_tab",
+    "name": "Virtual dial 50%",
+    "x": 140,
+    "y": 150,
+    "wires": [
+      [
+        "virtual"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "50",
+    "payloadType": "num"
+  },
+  {
+    "id": "v3",
+    "type": "inject",
+    "z": "dial_tab",
+    "name": "Virtual dial 75%",
+    "x": 140,
+    "y": 190,
+    "wires": [
+      [
+        "virtual"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "75",
+    "payloadType": "num"
+  },
+  {
+    "id": "v4",
+    "type": "inject",
+    "z": "dial_tab",
+    "name": "Virtual dial 100%",
+    "x": 140,
+    "y": 230,
+    "wires": [
+      [
+        "virtual"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "100",
+    "payloadType": "num"
+  },
+  {
+    "id": "bad",
+    "type": "inject",
+    "z": "dial_tab",
+    "name": "Invalid value 150",
+    "x": 140,
+    "y": 280,
+    "wires": [
+      [
+        "rawbad"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "150",
+    "payloadType": "num"
+  },
+  {
+    "id": "dup",
+    "type": "inject",
+    "z": "dial_tab",
+    "name": "Duplicate seq 9001 (online test only)",
+    "x": 140,
+    "y": 320,
+    "wires": [
+      [
+        "rawdup"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "{\"value\":50,\"seq\":9001,\"source\":\"duplicate_test\"}",
+    "payloadType": "json"
+  },
+  {
+    "id": "virtual",
+    "type": "function",
+    "z": "dial_tab",
+    "name": "Virtual dial → JSON",
+    "x": 380,
+    "y": 150,
+    "wires": [
+      [
+        "mqttout"
+      ]
+    ],
+    "func": "if(!(flow.get(\"availability\")===\"online\" && (flow.get(\"freshUntil\")||0)>Date.now() && !!flow.get(\"applied\"))||!Number.isInteger(msg.payload)||msg.payload<0||msg.payload>100)return null;let n=((flow.get('nextSeq')??((Date.now() - 1700000000000)>>>0))+1)>>>0;flow.set('nextSeq',n);let src=flow.get('sessionSource');if(!src){src='nr_'+Date.now().toString(36)+'_'+Math.floor(Math.random()*16777216).toString(16);flow.set('sessionSource',src);}msg.payload={value:msg.payload,seq:n,source:src,boot:flow.get(\"applied\").boot};flow.set(\"lastControl\",{seq:msg.payload.seq,source:msg.payload.source,boot:msg.payload.boot,at:Date.now()});let recent=(flow.get(\"recentControls\")||[]).filter(x=>Date.now()-x.at>=0&&Date.now()-x.at<=5000);recent.push(flow.get(\"lastControl\"));flow.set(\"recentControls\",recent.slice(-32));return msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "mqttout",
+    "type": "mqtt out",
+    "z": "dial_tab",
+    "name": "home/light/set",
+    "x": 650,
+    "y": 150,
+    "wires": [],
+    "topic": "home/light/set",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "dial_broker"
+  },
+  {
+    "id": "state",
+    "type": "mqtt in",
+    "z": "dial_tab",
+    "name": "home/light/state",
+    "x": 160,
+    "y": 410,
+    "wires": [
+      [
+        "statefn"
+      ]
+    ],
+    "topic": "home/light/state",
+    "qos": "1",
+    "datatype": "auto",
+    "broker": "dial_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0
+  },
+  {
+    "id": "statefn",
+    "type": "function",
+    "z": "dial_tab",
+    "name": "Store state",
+    "x": 400,
+    "y": 410,
+    "wires": [
+      [
+        "debug",
+        "native_actual"
+      ]
+    ],
+    "func": "function valid(p){return p && p.source==='light' && typeof p.request_source==='string' && p.request_source.length>=1&&p.request_source.length<=23&&!/[^A-Za-z0-9_-]/.test(p.request_source) && Number.isInteger(p.value)&&p.value>=0&&p.value<=100&&Number.isInteger(p.seq)&&p.seq>=0&&p.seq<=4294967295&&p.duty===Math.round(p.value*255/100)&&typeof p.boot==='string'&&p.boot.length===8&&/^[0-9a-f]{8}$/.test(p.boot)&&Number.isInteger(p.revision)&&p.revision>=0&&p.revision<=4294967295;}try{let p=typeof msg.payload==='string'?JSON.parse(msg.payload):msg.payload;if(!valid(p)||p.status!=='applied'||!(flow.get(\"availability\")===\"online\" && (flow.get(\"freshUntil\")||0)>Date.now() && !!flow.get(\"applied\")))return null;let prev=flow.get('applied');if(!prev||p.boot!==prev.boot){flow.set('freshUntil',0);flow.set('queryPending',null);flow.set('recentControls',[]);flow.set('lastControl',null);return null;}if(p.revision===prev.revision){if(p.value!==prev.value||p.seq!==prev.seq||p.request_source!==prev.request_source){flow.set('freshUntil',0);flow.set('queryPending',null);flow.set('recentControls',[]);flow.set('lastControl',null);}return null;}if(((p.revision-prev.revision)|0)<0)return null;flow.set('applied',p);flow.set('receivedAt',new Date().toISOString());msg.payload=p;return msg;}catch(e){return null;}",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "avail",
+    "type": "mqtt in",
+    "z": "dial_tab",
+    "name": "home/light/availability",
+    "x": 160,
+    "y": 465,
+    "wires": [
+      [
+        "availfn"
+      ]
+    ],
+    "topic": "home/light/availability",
+    "qos": "1",
+    "datatype": "auto",
+    "broker": "dial_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0
+  },
+  {
+    "id": "availfn",
+    "type": "function",
+    "z": "dial_tab",
+    "name": "Store avail",
+    "x": 400,
+    "y": 465,
+    "wires": [
+      [
+        "debug",
+        "dial_ui_conn"
+      ]
+    ],
+    "func": "const a=String(msg.payload);if(a!=='online'&&a!=='offline')return null;const old=flow.get('availability');flow.set('availability',a);if(a!=='online'||old!==a){flow.set('freshUntil',0);flow.set('queryPending',null);flow.set(\"recentControls\",[]);flow.set(\"lastControl\",null);}msg.payload=a==='online'?'online (verifying)':a;return msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "error",
+    "type": "mqtt in",
+    "z": "dial_tab",
+    "name": "home/light/error",
+    "x": 160,
+    "y": 520,
+    "wires": [
+      [
+        "errorfn"
+      ]
+    ],
+    "topic": "home/light/error",
+    "qos": "1",
+    "datatype": "auto",
+    "broker": "dial_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0
+  },
+  {
+    "id": "errorfn",
+    "type": "function",
+    "z": "dial_tab",
+    "name": "Store error",
+    "x": 400,
+    "y": 520,
+    "wires": [
+      [
+        "debug"
+      ]
+    ],
+    "func": "if(msg.retain===true)return null;let p;try{p=typeof msg.payload===\"string\"?JSON.parse(msg.payload):msg.payload;}catch(e){return null;}if(!p||p.status!==\"rejected\"||typeof p.reason!==\"string\"||typeof p.request_source!==\"string\"||!Number.isInteger(p.seq)||p.seq<0||p.seq>0xffffffff)return null;msg.payload=p;flow.set(\"lastError\",p);const a=flow.get(\"applied\"),recent=flow.get(\"recentControls\")||[];const c=recent.find(x=>x.source===p.request_source&&x.seq===p.seq&&a&&x.boot===a.boot&&Date.now()-x.at>=0&&Date.now()-x.at<=5000);if(p.reason===\"session_mismatch\"&&c&&a&&c.source===p.request_source&&c.seq===p.seq&&c.boot===a.boot&&Date.now()-c.at>=0&&Date.now()-c.at<=5000){flow.set(\"freshUntil\",0);flow.set(\"queryPending\",null);flow.set(\"lastControl\",null);flow.set(\"recentControls\",[]);}return msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "debug",
+    "type": "debug",
+    "z": "dial_tab",
+    "name": "MQTT event log",
+    "x": 670,
+    "y": 465,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "statusVal": "",
+    "statusType": "auto"
+  },
+  {
+    "id": "page",
+    "type": "http in",
+    "z": "dial_tab",
+    "name": "Dashboard page",
+    "x": 150,
+    "y": 620,
+    "wires": [
+      [
+        "html"
+      ]
+    ],
+    "url": "/accessible-dial",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": ""
+  },
+  {
+    "id": "html",
+    "type": "template",
+    "z": "dial_tab",
+    "name": "HTML dashboard",
+    "x": 390,
+    "y": 620,
+    "wires": [
+      [
+        "httpout"
+      ]
+    ],
+    "field": "payload",
+    "fieldType": "msg",
+    "format": "handlebars",
+    "syntax": "plain",
+    "template": "<!doctype html><html lang=\"ko\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Accessible Dial</title><style>body{font:16px system-ui;background:#f1f5f9;color:#172033;max-width:740px;margin:32px auto;padding:0 16px}section{background:white;border:1px solid #d9e1ec;border-radius:14px;padding:22px;margin:14px 0}h1{font-size:26px}h2{font-size:16px}#actual{font-size:56px;font-weight:700}progress,input[type=range]{width:100%}button{background:#243b53;color:white;border:0;border-radius:7px;padding:12px;margin:4px;cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}small{color:#475569}</style></head><body><h1>Accessible Dial · Receiver</h1><section><h2>실제 적용 상태 (Kepler → MQTT)</h2><div id=\"actual\">—</div><progress id=\"bar\" max=\"100\" value=\"0\"></progress><p id=\"connection\">연결 상태 확인 중</p><p id=\"meta\">—</p><small>최신 상태 미확인 또는 오프라인이면 표시값은 마지막 확인 상태입니다.</small></section><section><h2>가상 다이얼 / 원격 제어</h2><label for=\"slider\">요청 밝기: <output id=\"requested\">50</output>%</label><input type=\"range\" id=\"slider\" min=\"0\" max=\"100\" step=\"1\" value=\"50\"><button id=\"send\">밝기 명령 전송</button><div id=\"levels\"></div><p id=\"notice\">명령 전송과 실제 적용을 구분합니다.</p></section><section><h2>최근 오류</h2><pre id=\"error\">—</pre></section><script>const el=id=>document.getElementById(id);const base=location.pathname.replace(/\\/$/,'');el('slider').oninput=()=>el('requested').value=el('slider').value;async function send(value,source){try{let r=await fetch(base+'/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({value,source})});let d=await r.json();el('notice').textContent=r.ok?'요청 전송 대기: '+value+'% / seq '+d.seq+' (적용 확인 아님)':d.error;}catch(e){el('notice').textContent='HTTP 요청 실패';}}el('send').onclick=()=>send(Number(el('slider').value),'nodered');[0,25,50,75,100].forEach((v,i)=>{let b=document.createElement('button');b.textContent='L'+(i+1)+' · '+v+'%';b.onclick=()=>send(v,'virtual_dial');el('levels').append(b)});let refreshing=false;async function refresh(){if(refreshing)return;refreshing=true;try{let r=await fetch(base+'/status',{cache:'no-store'});let d=await r.json();let a=d.applied;el('actual').textContent=a?a.value+'%':'—';el('bar').value=a?a.value:0;el('connection').textContent='MQTT: '+d.availability;el('send').disabled=!d.verified;for(const b of el('levels').children)b.disabled=!d.verified;el('meta').textContent=a?'PWM '+a.duty+' / seq '+a.seq+' / '+a.request_source+' / Matrix '+(a.matrix_ok?'OK':'ERROR')+' / '+d.receivedAt:'아직 적용 상태 없음';el('error').textContent=d.lastError?JSON.stringify(d.lastError,null,2):'—';}catch(e){el('connection').textContent='Node-RED 연결 실패';el('send').disabled=true;for(const b of el('levels').children)b.disabled=true;}finally{refreshing=false;}}el('send').disabled=true;for(const b of el('levels').children)b.disabled=true;refresh();setInterval(refresh,1000);</script></body></html>",
+    "output": "str"
+  },
+  {
+    "id": "status",
+    "type": "http in",
+    "z": "dial_tab",
+    "name": "GET status",
+    "x": 150,
+    "y": 680,
+    "wires": [
+      [
+        "statusfn"
+      ]
+    ],
+    "url": "/accessible-dial/status",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": ""
+  },
+  {
+    "id": "statusfn",
+    "type": "function",
+    "z": "dial_tab",
+    "name": "Read actual state",
+    "x": 390,
+    "y": 680,
+    "wires": [
+      [
+        "httpout"
+      ]
+    ],
+    "func": "msg.headers={\"Content-Type\":\"application/json\",\"Cache-Control\":\"no-store\"};let verified=(flow.get(\"availability\")===\"online\" && (flow.get(\"freshUntil\")||0)>Date.now() && !!flow.get(\"applied\"));msg.payload={applied:flow.get('applied')??null,availability:verified?'online (verified)':(flow.get('availability')==='online'?'online (unverified / stale)':flow.get('availability')??'unknown'),verified,receivedAt:flow.get('receivedAt')??null,lastError:flow.get('lastError')??null};return msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "command",
+    "type": "http in",
+    "z": "dial_tab",
+    "name": "POST command",
+    "x": 150,
+    "y": 740,
+    "wires": [
+      [
+        "commandfn"
+      ]
+    ],
+    "url": "/accessible-dial/command",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": ""
+  },
+  {
+    "id": "commandfn",
+    "type": "function",
+    "z": "dial_tab",
+    "name": "Validate and issue command",
+    "x": 390,
+    "y": 740,
+    "wires": [
+      [
+        "mqttout"
+      ],
+      [
+        "httpout"
+      ]
+    ],
+    "func": "const p=msg.payload;msg.headers={\"Content-Type\":\"application/json\"};if(!p||!Number.isInteger(p.value)||p.value<0||p.value>100){msg.statusCode=400;msg.payload={error:\"0~100 정수만 허용\"};return [null,msg];}if(!(flow.get(\"availability\")===\"online\" && (flow.get(\"freshUntil\")||0)>Date.now() && !!flow.get(\"applied\"))){msg.statusCode=503;msg.payload={error:\"Kepler 최신 상태 확인 후 다시 시도하세요\"};return [null,msg];}let n=((flow.get('nextSeq')??((Date.now() - 1700000000000)>>>0))+1)>>>0;flow.set('nextSeq',n);let src=flow.get('sessionSource');if(!src){src='nr_'+Date.now().toString(36)+'_'+Math.floor(Math.random()*16777216).toString(16);flow.set('sessionSource',src);}let command={payload:{value:p.value,seq:n,source:src,boot:flow.get(\"applied\").boot}};flow.set(\"lastControl\",{seq:command.payload.seq,source:command.payload.source,boot:command.payload.boot,at:Date.now()});let recent=(flow.get(\"recentControls\")||[]).filter(x=>Date.now()-x.at>=0&&Date.now()-x.at<=5000);recent.push(flow.get(\"lastControl\"));flow.set(\"recentControls\",recent.slice(-32));msg.statusCode=202;msg.payload={status:\"queued\",seq:n,source:src,boot:flow.get(\"applied\").boot};return [command,msg];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "httpout",
+    "type": "http response",
+    "z": "dial_tab",
+    "name": "HTTP response",
+    "x": 680,
+    "y": 680,
+    "wires": [],
+    "statusCode": "",
+    "headers": {}
+  },
+  {
+    "id": "brokerstatus",
+    "type": "status",
+    "z": "dial_tab",
+    "name": "Broker transport status",
+    "scope": [
+      "state",
+      "avail",
+      "syncin"
+    ],
+    "x": 170,
+    "y": 580,
+    "wires": [
+      [
+        "brokerstatusfn",
+        "native_offline"
+      ]
+    ]
+  },
+  {
+    "id": "brokerstatusfn",
+    "type": "function",
+    "z": "dial_tab",
+    "name": "Mark stale when disconnected",
+    "func": "if(msg.status&&msg.status.fill!=='green'){flow.set('availability','unknown (broker disconnected)');flow.set('freshUntil',0);flow.set('queryPending',null);flow.set(\"recentControls\",[]);flow.set(\"lastControl\",null);}return null;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 450,
+    "y": 580,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "ambient",
+    "type": "mqtt in",
+    "z": "dial_tab",
+    "name": "Optional ADC36",
+    "topic": "accessibledial/state/ambient",
+    "qos": "0",
+    "datatype": "auto",
+    "broker": "dial_broker",
+    "x": 170,
+    "y": 560,
+    "wires": [
+      [
+        "debug"
+      ]
+    ]
+  },
+  {
+    "id": "dial_ui_tab",
+    "type": "ui_tab",
+    "name": "Accessible Dial",
+    "icon": "dashboard",
+    "disabled": false,
+    "hidden": false
+  },
+  {
+    "id": "dial_ui_group",
+    "type": "ui_group",
+    "name": "조명 제어",
+    "tab": "dial_ui_tab",
+    "order": 1,
+    "disp": true,
+    "width": "6",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "dial_ui_slider",
+    "type": "ui_slider",
+    "z": "dial_tab",
+    "name": "요청 밝기",
+    "label": "요청 밝기 (%)",
+    "tooltip": "",
+    "group": "dial_ui_group",
+    "order": 1,
+    "width": 6,
+    "height": 1,
+    "passthru": false,
+    "outs": "end",
+    "topic": "",
+    "topicType": "str",
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "className": "",
+    "x": 180,
+    "y": 850,
+    "wires": [
+      [
+        "native_cmd"
+      ]
+    ]
+  },
+  {
+    "id": "native_cmd",
+    "type": "function",
+    "z": "dial_tab",
+    "name": "Dashboard command JSON",
+    "func": "if(!(flow.get(\"availability\")===\"online\" && (flow.get(\"freshUntil\")||0)>Date.now() && !!flow.get(\"applied\"))||!Number.isInteger(msg.payload)||msg.payload<0||msg.payload>100)return null;let n=((flow.get('nextSeq')??((Date.now() - 1700000000000)>>>0))+1)>>>0;flow.set('nextSeq',n);let src=flow.get('sessionSource');if(!src){src='nr_'+Date.now().toString(36)+'_'+Math.floor(Math.random()*16777216).toString(16);flow.set('sessionSource',src);}msg.payload={value:msg.payload,seq:n,source:src,boot:flow.get(\"applied\").boot};flow.set(\"lastControl\",{seq:msg.payload.seq,source:msg.payload.source,boot:msg.payload.boot,at:Date.now()});let recent=(flow.get(\"recentControls\")||[]).filter(x=>Date.now()-x.at>=0&&Date.now()-x.at<=5000);recent.push(flow.get(\"lastControl\"));flow.set(\"recentControls\",recent.slice(-32));return msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "x": 430,
+    "y": 850,
+    "wires": [
+      [
+        "mqttout"
+      ]
+    ]
+  },
+  {
+    "id": "native_actual",
+    "type": "function",
+    "z": "dial_tab",
+    "name": "Confirmed value only",
+    "func": "msg.payload=msg.payload.value;return msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "x": 660,
+    "y": 410,
+    "wires": [
+      [
+        "dial_ui_gauge"
+      ]
+    ]
+  },
+  {
+    "id": "dial_ui_gauge",
+    "type": "ui_gauge",
+    "z": "dial_tab",
+    "name": "실제 적용값",
+    "group": "dial_ui_group",
+    "order": 2,
+    "width": 6,
+    "height": 4,
+    "gtype": "gage",
+    "title": "실제 적용값 (마지막 수신)",
+    "label": "%",
+    "format": "{{value}}",
+    "min": 0,
+    "max": 100,
+    "colors": [
+      "#2a9d8f",
+      "#e9c46a",
+      "#e76f51"
+    ],
+    "seg1": "",
+    "seg2": "",
+    "className": "",
+    "x": 890,
+    "y": 410,
+    "wires": []
+  },
+  {
+    "id": "dial_ui_conn",
+    "type": "ui_text",
+    "z": "dial_tab",
+    "group": "dial_ui_group",
+    "order": 3,
+    "width": 6,
+    "height": 1,
+    "name": "연결 상태",
+    "label": "연결 상태",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "x": 890,
+    "y": 465,
+    "wires": []
+  },
+  {
+    "id": "native_offline",
+    "type": "function",
+    "z": "dial_tab",
+    "name": "Broker disconnected",
+    "func": "if(msg.status&&msg.status.fill!==\"green\"){msg.payload=\"unknown (broker disconnected)\";return msg;}return null;",
+    "outputs": 1,
+    "noerr": 0,
+    "x": 650,
+    "y": 580,
+    "wires": [
+      [
+        "dial_ui_conn"
+      ]
+    ]
+  },
+  {
+    "id": "rawbad",
+    "type": "function",
+    "z": "dial_tab",
+    "name": "Explicit invalid command test",
+    "func": "if(!(flow.get(\"availability\")===\"online\" && (flow.get(\"freshUntil\")||0)>Date.now() && !!flow.get(\"applied\")))return null;let n=((flow.get('nextSeq')??((Date.now() - 1700000000000)>>>0))+1)>>>0;flow.set('nextSeq',n);let src=flow.get('sessionSource');if(!src){src='nr_'+Date.now().toString(36)+'_'+Math.floor(Math.random()*16777216).toString(16);flow.set('sessionSource',src);}msg.payload={value:150,seq:n,source:src,boot:flow.get(\"applied\").boot};return msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 410,
+    "y": 280,
+    "wires": [
+      [
+        "mqttout"
+      ]
+    ]
+  },
+  {
+    "id": "rawdup",
+    "type": "function",
+    "z": "dial_tab",
+    "name": "Explicit duplicate test",
+    "func": "if(!(flow.get(\"availability\")===\"online\" && (flow.get(\"freshUntil\")||0)>Date.now() && !!flow.get(\"applied\")))return null;try{let p=typeof msg.payload===\"string\"?JSON.parse(msg.payload):msg.payload;msg.payload={...p,boot:flow.get(\"applied\").boot};return msg;}catch(e){return null;}",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 410,
+    "y": 320,
+    "wires": [
+      [
+        "mqttout"
+      ]
+    ]
+  },
+  {
+    "id": "verifytick",
+    "type": "inject",
+    "z": "dial_tab",
+    "name": "Freshness query every 2s",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "2",
+    "crontab": "",
+    "once": true,
+    "onceDelay": 0.5,
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 170,
+    "y": 940,
+    "wires": [
+      [
+        "queryfn"
+      ]
+    ]
+  },
+  {
+    "id": "queryfn",
+    "type": "function",
+    "z": "dial_tab",
+    "name": "Query latest state",
+    "func": "let online=flow.get('availability')==='online';let pending=flow.get('queryPending');let now=Date.now();if(!online)return [null,{payload:flow.get('availability')??'unknown'}];if(pending&&now-pending.at>=0&&now-pending.at<2500)return [null,{payload:(flow.get(\"availability\")===\"online\" && (flow.get(\"freshUntil\")||0)>Date.now() && !!flow.get(\"applied\"))?'online (verified)':'online (unverified)'}];let n=((flow.get('nextSeq')??((Date.now() - 1700000000000)>>>0))+1)>>>0;flow.set('nextSeq',n);let src=flow.get('sessionSource');if(!src){src='nr_'+Date.now().toString(36)+'_'+Math.floor(Math.random()*16777216).toString(16);flow.set('sessionSource',src);}flow.set('queryPending',{seq:n,source:src,at:now});return [{payload:{seq:n,source:src}},{payload:(flow.get(\"availability\")===\"online\" && (flow.get(\"freshUntil\")||0)>Date.now() && !!flow.get(\"applied\"))?'online (verified)':'online (unverified)'}];",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "flow.set('freshUntil',0);flow.set('queryPending',null);",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 940,
+    "wires": [
+      [
+        "queryout"
+      ],
+      [
+        "dial_ui_conn"
+      ]
+    ]
+  },
+  {
+    "id": "queryout",
+    "type": "mqtt out",
+    "z": "dial_tab",
+    "name": "State query",
+    "topic": "home/light/query",
+    "qos": "1",
+    "retain": "false",
+    "broker": "dial_broker",
+    "x": 700,
+    "y": 940,
+    "wires": []
+  },
+  {
+    "id": "syncin",
+    "type": "mqtt in",
+    "z": "dial_tab",
+    "name": "Fresh sync",
+    "topic": "home/light/sync",
+    "qos": "1",
+    "datatype": "auto",
+    "broker": "dial_broker",
+    "x": 170,
+    "y": 1000,
+    "wires": [
+      [
+        "syncfn"
+      ]
+    ]
+  },
+  {
+    "id": "syncfn",
+    "type": "function",
+    "z": "dial_tab",
+    "name": "Validate correlated sync",
+    "func": "if(msg.retain===true)return null;function valid(p){return p && p.source==='light' && typeof p.request_source==='string' && p.request_source.length>=1&&p.request_source.length<=23&&!/[^A-Za-z0-9_-]/.test(p.request_source) && Number.isInteger(p.value)&&p.value>=0&&p.value<=100&&Number.isInteger(p.seq)&&p.seq>=0&&p.seq<=4294967295&&p.duty===Math.round(p.value*255/100)&&typeof p.boot==='string'&&p.boot.length===8&&/^[0-9a-f]{8}$/.test(p.boot)&&Number.isInteger(p.revision)&&p.revision>=0&&p.revision<=4294967295;}try{let p=typeof msg.payload==='string'?JSON.parse(msg.payload):msg.payload;let q=flow.get('queryPending');if(!q||Date.now()-q.at<0||Date.now()-q.at>=2500||flow.get('availability')!=='online'||!valid(p)||p.status!=='synced'||p.seq!==q.seq||p.request_source!==q.source)return null;if(!Number.isInteger(p.applied_seq)||p.applied_seq<0||p.applied_seq>4294967295||typeof p.applied_source!=='string'||p.applied_source.length<1||p.applied_source.length>23||/[^A-Za-z0-9_-]/.test(p.applied_source))return null;let old=flow.get('applied');if(old&&old.boot===p.boot&&(((p.revision-old.revision)|0)<0||(p.revision===old.revision&&(p.value!==old.value||p.applied_seq!==old.seq||p.applied_source!==old.request_source)))){flow.set('queryPending',null);flow.set('freshUntil',0);return null;}flow.set('queryPending',null);flow.set('freshUntil',Date.now()+6000);let applied={...p,status:'applied',seq:p.applied_seq,request_source:p.applied_source};flow.set('applied',applied);flow.set('receivedAt',new Date().toISOString());msg.payload=applied;return msg;}catch(e){return null;}",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 425,
+    "y": 1000,
+    "wires": [
+      [
+        "debug",
+        "native_actual"
+      ]
+    ]
+  }
+]
