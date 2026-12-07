@@ -131,3 +131,26 @@ disconnection after audio playback. Touch remained disabled.
 Physical optical and acoustic acceptance remains pending.
 
 [Detailed validation](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md)
+
+<!-- INTEGRATION-VALIDATION-START -->
+
+## Integration Validation — December 2026
+
+| Metric | Result |
+|---|---:|
+| UI pages | 16 |
+| Menu options | 89 |
+| Renderer comparisons | 193/193 |
+| RGB565 frame comparisons | 260/260 |
+| Boot transfer calls | 225 to 15 |
+| Virtual UI events | 20,000 |
+| RAM utilization | 24.5% |
+| Program flash utilization | 53.9% |
+
+The selected UI baseline was reported to operate
+successfully on physical hardware.
+
+See [Integration Validation](docs/INTEGRATION_VALIDATION_20261207.md)
+for test scope, limitations, and collaboration details.
+
+<!-- INTEGRATION-VALIDATION-END -->
