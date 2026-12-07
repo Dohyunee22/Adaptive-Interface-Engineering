@@ -1,5 +1,7 @@
 # Accessible Dial
 
+English | [한국어](README_KR.md)
+
 <img src="docs/portfolio/media/white-studio-banner.svg" alt="Accessible Dial — White Studio" width="360" />
 
 ESP32-S3 / ESP32 · Embedded C++ · WebAssembly · MQTT
