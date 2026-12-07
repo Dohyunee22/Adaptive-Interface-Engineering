@@ -1,12 +1,26 @@
+<p align="center">
+  <img src="docs/portfolio/media/accessible-dial-logo.svg" alt="Accessible Dial — White Edition" width="390" />
+</p>
+
 # Accessible Dial
 
 English | [한국어](README_KR.md)
 
 Embedded systems · Distributed control · C++ · FreeRTOS · ESP32-S3 / ESP32 · BLE · WebAssembly
 
-A rotary human–machine interface (HMI) that separates user interaction from peripheral control. The project addresses reliable input interpretation, state synchronization across two microcontrollers, display consistency, bounded resource use and repeatable software verification. Developed for an embedded systems course; the software implementation and integration were carried out by the project developer, with team contributions documented separately.
+A rotary human–machine interface (HMI) that separates user interaction from peripheral control. The project addresses reliable input interpretation, state synchronization across two microcontrollers, display consistency, bounded resource use and repeatable software verification. Developed for an embedded systems course; the software implementation and integration were carried out by the project developer, with team contributions documented separately. The project also integrates a Bauhaus-inspired HMI design system, visual identity, sonic feedback and promotional media.
 
 [Browser SIL demo](https://accessible-dial-white.netlify.app/) · [Hardware validation](docs/HARDWARE_VALIDATION_20261207.md) · [Release notes](docs/RELEASE_NOTES_20261207.md) · [Contributions](CONTRIBUTIONS.md)
+
+<p align="center">
+  <a href="https://accessible-dial-white.netlify.app/">
+    <img src="releases/2026-12-07-hardware-verified/preview/Accessible_Dial_LCD.png" alt="Circular LCD software preview: boot, brightness, ambient trend, timer, Blocks and audio guide" width="820" />
+  </a>
+</p>
+<p align="center"><sub>LCD software preview — click to open the browser SIL demo.</sub></p>
+
+<!-- hardware-photo-start -->
+<!-- hardware-photo-end -->
 
 ## 1. System architecture
 
@@ -57,6 +71,29 @@ The Sender owns the application state, interprets rotation and dwell, generates 
 | Virtual platform | Browser-based SIL, synthetic sensor input, deterministic input replay |
 
 Touch and MQTT/Node-RED hardware integration checks are complete. Active haptic validation was completed separately. The archived BLE firmware has motor output disabled; it is not the active motor-control implementation.
+
+### 2.1 HMI, UI/UX and product identity
+
+<p align="center">
+  <img src="releases/2026-12-07-hardware-verified/original_web/site/assets/original-ui-board.png" alt="White Edition UI design concept board" width="820" />
+</p>
+<p align="center"><sub>Original White Edition design concept — visual identity and interface states.</sub></p>
+
+I designed and implemented the interface, interaction model, logo and audiovisual direction alongside the embedded control software. The White Edition uses a Bauhaus-inspired visual language: geometric forms, a restrained background, primary-color accents and a consistent hierarchy. The same identity connects the circular LCD, browser interface, feedback sounds and promotional media.
+
+| Design layer | Implementation and intent |
+|---|---|
+| HMI and interaction | A shared rotary interaction grammar for menu navigation, value adjustment and local applications; state-dependent input handling and visible confirmation of commands. |
+| UI system | Circular LCD layouts, typography, geometric icons, boot and screen transitions, color hierarchy and state-dependent rendering. |
+| UX and multimodal feedback | Visual, audio and touch interactions communicate selection, boundaries, confirmation and device status; Quiet mode provides an alternative to continuous audible feedback. |
+| Visual identity | Accessible Dial logo, White Edition palette, geometric composition and a consistent presentation across physical and web interfaces. |
+| Sonic identity | Interaction sounds, musical scales, melodies and Sound Sculpture; audio is treated as part of the interface rather than an unrelated peripheral effect. |
+| Promotional direction | Music direction and advertising music, together with the Studio Groove promotional edits, extend the same visual and sonic identity beyond the operational UI. |
+| Implementation consistency | C++ UI logic and rendering references are reused in the SIL environment; reference-frame and browser regression tests check software behavior independently of the visual concept. |
+
+The design process connected interaction requirements to software states, output rendering and feedback behavior. Visual identity and audiovisual content were designed as a coordinated system rather than added as independent decoration. My contribution covered software architecture, firmware/web integration, UI/UX, logo design, music and promotional content direction, and verification; team and third-party contributions remain documented separately.
+
+**Design evidence:** [White Edition concept board](releases/2026-12-07-hardware-verified/original_web/site/assets/original-ui-board.png) · [LCD preview](releases/2026-12-07-hardware-verified/preview/Accessible_Dial_LCD.png) · [Design gallery](docs/portfolio/DESIGN_GALLERY.md) · [Logo and browser UI source](releases/2026-12-07-hardware-verified/original_web/source/index.template.html) · [Bauhaus stylesheet](releases/2026-12-07-hardware-verified/accessible/bauhaus.css) · [Audio UI](releases/2026-12-07-hardware-verified/lab/music.js) · [Studio Groove — landscape](releases/2026-12-07-hardware-verified/original_web/site/assets/media/studio-groove-16x9.mp4) · [Studio Groove — portrait](releases/2026-12-07-hardware-verified/original_web/site/assets/media/studio-groove-9x16.mp4).
 
 ## 3. Reliability engineering
 

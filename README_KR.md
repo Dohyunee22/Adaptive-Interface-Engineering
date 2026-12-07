@@ -1,12 +1,26 @@
+<p align="center">
+  <img src="docs/portfolio/media/accessible-dial-logo.svg" alt="Accessible Dial — White Edition" width="390" />
+</p>
+
 # Accessible Dial
 
 [English](README.md) | 한국어
 
 임베디드 시스템 · 분산 제어 · C++ · FreeRTOS · ESP32-S3 / ESP32 · BLE · WebAssembly
 
-회전 입력 기반 HMI(Human–Machine Interface)로, 사용자 입력 처리와 주변장치 제어를 두 마이크로컨트롤러에 분리했다. 입력 해석의 일관성, 노드 간 상태 동기화, 화면 출력 정합성, 제한된 자원 관리, 재현 가능한 소프트웨어 검증을 주요 설계 문제로 다뤘다. 임베디드 시스템 수업 프로젝트로 소프트웨어 작성과 통합을 직접 수행했으며 공동 개발 기여 범위는 별도 기록한다.
+회전 입력 기반 HMI(Human–Machine Interface)로, 사용자 입력 처리와 주변장치 제어를 두 마이크로컨트롤러에 분리했다. 입력 해석의 일관성, 노드 간 상태 동기화, 화면 출력 정합성, 제한된 자원 관리, 재현 가능한 소프트웨어 검증을 주요 설계 문제로 다뤘다. 임베디드 시스템 수업 프로젝트로 소프트웨어 작성과 통합을 직접 수행했으며 공동 개발 기여 범위는 별도 기록한다. 바우하우스 기반 HMI 디자인 시스템과 시각 아이덴티티, 음향 피드백 및 홍보 콘텐츠까지 통합했다.
 
 [웹 SIL 시뮬레이션](https://accessible-dial-white.netlify.app/) · [실물 검증](docs/HARDWARE_VALIDATION_20261207.md) · [릴리스 기록](docs/RELEASE_NOTES_20261207.md) · [개발 기여](CONTRIBUTIONS.md)
+
+<p align="center">
+  <a href="https://accessible-dial-white.netlify.app/">
+    <img src="releases/2026-12-07-hardware-verified/preview/Accessible_Dial_LCD.png" alt="원형 LCD 구현 미리보기: 부팅, 조명, 조도 기록, 타이머, Blocks, 음향 안내" width="820" />
+  </a>
+</p>
+<p align="center"><sub>원형 LCD 소프트웨어 구현 미리보기 — 클릭하면 웹 SIL 데모로 이동합니다.</sub></p>
+
+<!-- hardware-photo-start -->
+<!-- hardware-photo-end -->
 
 ## 1. 시스템 아키텍처
 
@@ -57,6 +71,29 @@ Sender는 애플리케이션 상태를 관리하고 회전·정지 입력을 해
 | 가상 플랫폼 | 브라우저 SIL, 가상 센서, 결정론적 입력 재생 |
 
 터치 입력 및 MQTT/Node-RED 실물 연동 검증을 완료했다. 능동형 햅틱은 별도로 검증을 완료했다. 보관된 BLE 펌웨어의 모터 출력은 비활성화되어 있으며 능동 모터 구동 구현본과 구분한다.
+
+### 2.1 HMI·UI/UX 및 제품 아이덴티티 설계
+
+<p align="center">
+  <img src="releases/2026-12-07-hardware-verified/original_web/site/assets/original-ui-board.png" alt="White Edition UI 디자인 시안" width="820" />
+</p>
+<p align="center"><sub>White Edition 원본 디자인 시안 — 시각 아이덴티티 및 인터페이스 상태.</sub></p>
+
+임베디드 제어 소프트웨어와 함께 인터페이스, 사용자 조작 체계, 로고, 시청각 콘텐츠의 연출을 직접 설계하고 구현했다. White Edition은 바우하우스에서 착안한 기하학적 형태, 절제된 배경, 원색 포인트, 일관된 정보 위계를 사용한다. 이 디자인 언어를 원형 LCD, 웹 인터페이스, 조작음 및 홍보 콘텐츠에 공통으로 적용했다.
+
+| 설계 영역 | 구현 내용 및 설계 의도 |
+|---|---|
+| HMI 및 인터랙션 | 메뉴 탐색, 설정값 변경, 로컬 기능에 공통 회전 조작 규칙을 적용하고, 상태에 따라 입력을 처리하며 명령 확인 상태를 표시한다. |
+| UI 시스템 | 원형 LCD 레이아웃, 타이포그래피, 기하학적 아이콘, 부팅·화면 전환, 색상 위계 및 상태 기반 렌더링. |
+| UX 및 다중 감각 피드백 | 시각·청각·터치 입력을 통해 선택, 경계, 확인 및 장치 상태를 전달하며 Quiet 모드로 지속적인 음향 피드백을 제한할 수 있게 구성했다. |
+| 시각 아이덴티티 | Accessible Dial 로고, White Edition 색상 체계, 기하학적 구성 및 실물·웹 인터페이스의 일관된 표현. |
+| 사운드 아이덴티티 | 조작음, 음계, 멜로디 및 Sound Sculpture를 구성하여 음향을 독립적인 부가 기능이 아닌 인터페이스의 일부로 구현했다. |
+| 광고 및 콘텐츠 연출 | 음악과 광고용 음악의 구성, Studio Groove 홍보 영상 연출에 동일한 시각·청각적 디자인 언어를 적용했다. |
+| 구현 정합성 | C++ UI 로직과 렌더링 기준을 SIL 환경에서 재사용하며, 기준 프레임 비교 및 브라우저 회귀 시험으로 실제 소프트웨어 동작을 검증한다. |
+
+사용자 조작 요구사항을 소프트웨어 상태, 출력 렌더링 및 피드백 동작으로 연결했다. 로고와 화면, 음악 및 홍보 콘텐츠를 개별 장식 요소가 아닌 하나의 디자인 시스템으로 구성했다. 소프트웨어 아키텍처, 펌웨어·웹 통합, UI/UX, 로고 디자인, 음악·광고 콘텐츠 연출 및 검증을 직접 수행했으며 공동 개발 및 외부 요소의 기여 범위는 별도 기록한다.
+
+**디자인 및 구현 자료:** [White Edition 디자인 시안](releases/2026-12-07-hardware-verified/original_web/site/assets/original-ui-board.png) · [LCD 미리보기](releases/2026-12-07-hardware-verified/preview/Accessible_Dial_LCD.png) · [디자인 갤러리](docs/portfolio/DESIGN_GALLERY.md) · [로고 및 웹 UI 소스](releases/2026-12-07-hardware-verified/original_web/source/index.template.html) · [바우하우스 스타일시트](releases/2026-12-07-hardware-verified/accessible/bauhaus.css) · [음향 UI](releases/2026-12-07-hardware-verified/lab/music.js) · [Studio Groove 가로 영상](releases/2026-12-07-hardware-verified/original_web/site/assets/media/studio-groove-16x9.mp4) · [Studio Groove 세로 영상](releases/2026-12-07-hardware-verified/original_web/site/assets/media/studio-groove-9x16.mp4).
 
 ## 3. 안정성 확보를 위한 설계
 
