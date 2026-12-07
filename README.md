@@ -23,14 +23,36 @@ Accessible Dial is an embedded rotary interface for controlling lighting, audio 
 | [`tests/`](releases/2026-12-07-ble/tests/) | Software tests |
 | [`docs/release/2026-12-07/`](releases/2026-12-07-ble/docs/release/2026-12-07/) | Release and validation records |
 
-## Validation
+## Hardware Validation
 
-The integrated hardware prototype was tested by the developer on December 7, 2026. The sender and receiver operated normally during the demonstration. Earlier build logs record successful compilation for both targets, and the BLE host test suite records 9/9 passing tests.
+Hardware integration and validation were completed
+on December 7, 2026, as reported by the developer.
 
-The browser simulation is separate from the physical prototype. Active motor output is disabled in this BLE release.
+- Rotary input, state machine and LCD integration
+- RGB light output and PWM waveform measurement
+- LED matrix pixel output
+- Buzzer playback and acoustic measurement
+- CdS ambient light sensing and touch input
+- BLE, MQTT and Node-RED communication
+- Long-duration stability and accessibility evaluation
+- Separate active haptic validation
 
-- [BLE test results](releases/2026-12-07-ble/DEMO_BLE_TEST_RESULTS.txt)
-- [UI test results](releases/2026-12-07-ble/DEMO_UI_TEST_RESULTS.txt)
-- [Hardware validation](releases/2026-12-07-ble/docs/release/2026-12-07/HARDWARE_VALIDATION.md)
-- [Release notes](releases/2026-12-07-ble/docs/release/2026-12-07/RELEASE_NOTES.md)
-- [Team handover](releases/2026-12-07-ble/docs/release/2026-12-07/HANDOVER.md)
+Ambient light is measured using a CdS sensor
+connected to the IO Cube.
+
+The BLE release snapshot has active motor output
+disabled. Active haptic validation was performed
+separately.
+
+Earlier BLE host tests recorded 9/9 passing results.
+
+[Hardware validation record](docs/HARDWARE_VALIDATION_20261207.md)
+
+## Demo
+
+[Browser simulation](https://accessible-dial-white.netlify.app/)
+
+## Contributions
+
+This project was developed collaboratively.
+See [CONTRIBUTIONS.md](CONTRIBUTIONS.md).

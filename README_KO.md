@@ -23,14 +23,35 @@ Accessible Dial은 다이얼 회전 입력으로 조명, 음향 및 여러 장�
 | [`tests/`](releases/2026-12-07-ble/tests/) | 소프트웨어 시험 |
 | [`docs/release/2026-12-07/`](releases/2026-12-07-ble/docs/release/2026-12-07/) | 배포 및 검증 기록 |
 
-## 검증 결과
+## 실물 검증
 
-2026년 12월 7일 개발자가 실물 통합 시연을 진행하고 송신부와 수신부의 정상 작동을 확인했다. 기존 빌드 로그에는 양쪽 타깃의 컴파일 성공이 기록되어 있으며, BLE 호스트 시험은 9개 항목 모두 통과했다.
+2026년 12월 7일 개발자가 송신부와 수신부의
+통합 구현 및 실물 검증을 완료했다.
 
-웹 시뮬레이션은 실물 장치와 별도로 동작한다. 이번 BLE 배포본의 능동 모터 출력은 비활성화되어 있다.
+- 회전 입력, 상태 머신 및 LCD 연동
+- RGB 광량 및 PWM 파형 측정
+- LED Matrix 픽셀 출력
+- Buzzer 청음 및 음향 계측
+- CdS 조도 센서 및 터치 입력
+- BLE, MQTT 및 Node-RED 통신
+- 장시간 안정성 및 사용자 접근성 평가
+- 능동형 햅틱 별도 검증
 
-- [BLE 시험 결과](releases/2026-12-07-ble/DEMO_BLE_TEST_RESULTS.txt)
-- [UI 시험 결과](releases/2026-12-07-ble/DEMO_UI_TEST_RESULTS.txt)
-- [실물 검증 기록](releases/2026-12-07-ble/docs/release/2026-12-07/HARDWARE_VALIDATION.md)
-- [변경 이력](releases/2026-12-07-ble/docs/release/2026-12-07/RELEASE_NOTES.md)
-- [인수인계](releases/2026-12-07-ble/docs/release/2026-12-07/HANDOVER.md)
+환경 정보는 IO Cube에 연결된 CdS 조도 센서를
+통해 수집한다.
+
+등록된 BLE 배포본은 능동 모터 출력이 비활성화된
+버전이며, 능동형 햅틱은 별도로 검증했다.
+
+기존 BLE 호스트 시험은 9개 항목 모두 통과했다.
+
+[실물 검증 기록](docs/HARDWARE_VALIDATION_20261207.md)
+
+## 시뮬레이션
+
+[웹 시뮬레이션](https://accessible-dial-white.netlify.app/)
+
+## 공동 개발
+
+팀 프로젝트로 진행했으며 개발 역할은
+[CONTRIBUTIONS.md](CONTRIBUTIONS.md)에 기록한다.
