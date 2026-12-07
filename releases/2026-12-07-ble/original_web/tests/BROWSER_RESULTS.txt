@@ -1,0 +1,1 @@
+PASS: Chromium in-memory document initialization, center dead zone, wheel threshold/large burst, repeat suppression, keyboard rotation/dwell/ACK, function index, original gallery image, link fault/recovery, simulated ADC, mobile no horizontal overflow

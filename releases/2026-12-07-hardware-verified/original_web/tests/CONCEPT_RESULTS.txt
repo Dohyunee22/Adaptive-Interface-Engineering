@@ -1,0 +1,7 @@
+Concept Interface / browser-only validation
+PASS: Node original rotary API, 13 pages, 74 labels, all 73 non-Light routes, 20,000 deterministic virtual events.
+PASS: Node direct action dispatch, virtual ACK at 180ms, context deadband, preferences, presets/capsules, settings save, link/sensor guard, invalid action, stopwatch pause/resume/99min cap, focus exact completion and time tools independent of link.
+PASS: Chromium eight board states: DARK, 1%, applied 75%, SYNCED, NOT READY, GUIDE, 100%, recommended 10%; missing ambient disables recommendation; fault disables actions.
+PASS: Chromium stopwatch/timer pause, resume and reset; original gallery and two MP4; 390px mobile layout no horizontal overflow.
+PASS: Chromium MP4 dimensions, controls, playback, mutual pause, tab pause, no autoplay.
+LIMIT: simulated transport and sensors, in-memory Chromium; no physical firmware changes or ESP32 target validation. Production deployment not executed.

@@ -1,0 +1,9 @@
+.music-body{padding-top:7px}.music-select,.music-control,.music-status,.music-staff{display:flex;align-items:center;gap:9px}
+.music-select{flex-wrap:wrap}.music-select label,.music-control label{font-size:.8rem;font-weight:700;color:var(--ink)}
+.music-select select{padding:7px;border:1px solid var(--line);border-radius:4px;background:#fff;font:inherit;font-size:.85rem}.music-select button{color:var(--blue);font-weight:700}
+.music-staff{position:relative;background:#142735;border-radius:6px;overflow:hidden;margin:12px 0 6px;padding-right:47px}
+#musicRoll{display:block;width:100%;height:54px;min-width:0;flex:1}#musicNote{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:.88rem;font-weight:700;color:#f3cd7d}
+.music-status{justify-content:space-between;flex-wrap:wrap;color:var(--muted);font-size:.75rem;margin-bottom:10px}
+#musicStatus{font-weight:700;color:var(--blue)}.music-control{flex-wrap:wrap}.music-control input[type=range]{accent-color:var(--blue);width:min(26vw,200px);min-width:66px}
+.music-control label{margin-left:8px}.music-control output{font-size:.8rem;font-variant-numeric:tabular-nums;min-width:36px}
+.music-panel .hint{margin:10px 0 0}@media(max-width:500px){.music-control{gap:5px}.music-control label{margin-left:2px}.music-status{gap:3px}}

@@ -1,0 +1,5 @@
+PASS: browser keyboard rotation only: Activity entry, stopwatch start/pause, timer 5 min, shared tab state, Light adjustment/ACK and idle return
+PASS: all eight board states, real WASM actions/ACK, missing sensor guard, separate stopwatch resume and timer pause/resume, gallery and mobile
+PASS: browser feature data, preference observation, capsule preset snapshot, audio mute and sculpture note/exit
+PASS: in-memory Chromium, rotary-only default, 2 new status routes, output faults, unknown link, optional shortcuts, gallery presence and mobile width
+PASS: Chromium in-memory MP4: native controls, dimensions, no autoplay, playback, mutual pause, tab pause, mobile no overflow.

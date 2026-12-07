@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><title>Accessible Dial · USB 콘솔</title><link rel="stylesheet" href="bauhaus.css"><link rel="stylesheet" href="panel.css"></head>
+<body>
+<main><header><div class="logo"><svg viewBox="0 0 470 145" xmlns="http://www.w3.org/2000/svg">
+ <circle cx="65" cy="72" r="42" stroke="#254BA3" stroke-width="15" fill="none"/>
+ <circle cx="65" cy="72" r="18" fill="#E2A719"/>
+ <rect x="65" y="22" width="64" height="15" fill="#C93424"/>
+ <line x1="178" y1="8" x2="178" y2="135" stroke="#222222" stroke-width="1.2"/>
+ <g font-family="Arial,sans-serif" fill="#171717">
+ <text x="211" y="48" font-size="44" font-weight="700" letter-spacing="-.8">Accessible</text>
+ <text x="211" y="91" font-size="44" font-weight="700" letter-spacing="-.8">Dial</text>
+ <text x="212" y="120" font-size="10" letter-spacing="2">WHITE EDITION</text>
+ </g>
+ </svg></div><nav><a href="../preview/index.html" data-panel>보드 없이 미리보기 ↗</a></nav></header>
+<section class="intro"><div><h1>USB 다이얼 콘솔</h1><p>노브를 돌려 페이지를 찾고, 멈춰서 메뉴를 엽니다.</p></div>
+<div class="connection"><span class="status" role="status"><i></i><span id="connection">USB 연결 대기</span></span><button class="primary" id="connect">USB 연결</button><button id="disconnect" disabled>연결 해제</button></div></section>
+<div class="operating"><div><span class="field">앱</span><strong id="appState">—</strong></div><div><span class="field">모터</span><strong id="motor">—</strong></div><div class="run"><button id="enable" disabled>접근성 앱 시작</button><button id="disable" disabled>앱 종료</button><button class="stop" id="stop" disabled>모터 STOP</button></div></div>
+<details class="motor-settings"><summary>햅틱 모터 조작과 실시간 값</summary>
+<div class="row"><button id="start" disabled>모터 START</button><button id="center" disabled>현재 위치를 중심으로</button><button id="timing" disabled>제어 주기 읽기</button></div>
+<form id="motorProfile"><label>촉감 모드 <select id="motorMode" disabled></select></label><button id="setMode" disabled>모드 적용</button></form>
+<form id="motorGain"><label>강도 (%) <input id="gain" type="number" min="0" max="100" step="1" required disabled></label><button id="setGain" disabled>강도 적용</button></form>
+<form id="motorVolt"><label>출력 상한 (V) <input id="volts" type="number" min="0.30" max="1.80" step="0.01" required disabled></label><button id="setVolts" disabled>상한 적용</button></form>
+<p id="liveReading" class="minor">모터 텔레메트리 대기</p><p id="motorResult" role="status"></p>
+</details>
+<p id="message" class="notice" role="status">처음 연결할 때는 외부 모터 12 V를 끄고 USB로 센서와 화면부터 확인하세요. 시리얼 포트는 한 화면에서 사용합니다.</p>
+<div class="layout">
+<section class="screen" tabindex="0" aria-label="다이얼 화면, 왼쪽·오른쪽 화살표로 탐색, Enter로 선택, Escape로 뒤로"><div class="cardhead"><h2>접근성 앱 화면</h2><span id="pageIndex">— / 16</span></div>
+<canvas id="liveLcd" width="240" height="240" aria-label="기기 앱이 보낸 LCD 화면" hidden></canvas><div class="screen-content"><p id="heading" class="eyebrow">기기 연결 대기</p><strong id="value">—</strong><p id="subtitle"></p><p id="detail"></p><p id="footer"></p></div>
+<p id="notice" class="device-notice" aria-live="polite">—</p>
+<div class="browse"><button id="prev" aria-label="이전 항목" disabled>← 이전</button><button class="primary" id="select" disabled>선택</button><button id="next" aria-label="다음 항목" disabled>다음 →</button><button id="back" disabled>뒤로</button></div>
+<div class="sensor-row"><div><span class="field">물리 각도 센서</span><b id="health">—</b></div><div><span class="field">입력 상태</span><b id="inputStatus">—</b></div><div><span class="field">회전 방향</span><select id="direction" aria-label="회전 방향" disabled><option value="0">정방향</option><option value="1">역방향</option></select></div></div>
+</section>
+<section class="receiver"><div class="cardhead"><h2>수신기 출력</h2><span>9 × 8</span></div><div class="matrix"><canvas width="306" height="272" id="matrix" role="img" aria-label="가상 LED 매트릭스"></canvas></div>
+<div class="levels"><div><span class="field">요청 밝기</span><strong id="want">—</strong></div><div><span class="field">보고된 적용 밝기</span><strong id="actual">—</strong></div></div>
+<p id="ack">가상 수신기의 확인 응답 대기</p><button id="sound" aria-pressed="false" disabled>컴퓨터 소리 켜기</button><small id="audioStatus">기기에서 생성한 음의 높이와 길이를 재생합니다.</small></section>
+<section class="menu"><div class="cardhead"><h2>페이지와 메뉴</h2><span id="editing">—</span></div>
+<label for="pages">페이지 바로가기</label><div class="combo"><select id="pages" disabled></select><button id="go" disabled>이동</button></div>
+<label for="options">현재 페이지의 동작</label><div class="combo"><select id="options" disabled><option>연결 대기</option></select><button id="apply" disabled>실행</button></div>
+<p id="menuHint" class="minor">기기에서 수신한 페이지와 선택 상태를 표시합니다.</p><div id="timers" hidden><div><span class="field">타이머</span><b id="timer">—</b></div><div><span class="field">스톱워치</span><b id="watch">—</b></div></div>
+<div class="buttons" id="timeActions" hidden><button id="timeToggle" disabled>일시정지 / 재개</button><button id="timeReset" disabled>타이머 초기화</button></div>
+<div id="gameView" hidden><canvas width="108" height="216" id="game" role="img" aria-label="블록 게임 보드, 6열 12행"></canvas><div><span class="field">블록 게임</span><b id="gameScore">—</b></div></div></section>
+<section class="capture"><div class="cardhead"><h2>각도 기록</h2><span>AS5600 · RAW12</span></div><p>펌웨어의 장치 시각·원시 각도·유효성을 기록해 V2 재생기에 넣을 수 있습니다.</p><div class="stats"><div><span class="field">최근 RAW</span><b id="raw">—</b></div><div><span class="field">수신 샘플</span><b id="samples">0</b></div><div><span class="field">누락 구간</span><b id="gaps">0</b></div></div><div class="buttons"><button id="record" disabled>기록 시작</button><button id="recordStop" disabled>기록 종료</button><button id="saveCsv" disabled>CSV 저장</button></div><small id="captureStatus">일반 상태 표시와 별도로 약 20ms 간격의 기록 프레임을 받습니다.</small></section>
+</div>
+<details><summary>가상 장치 시험</summary><p id="contextStatus">가상 링크 · 조도 · LED · 음향 상태 대기</p><div class="lab"><label>대상<select id="labTarget"><option value="0">가상 수신기 링크</option><option value="1">가상 조도 입력</option><option value="2">가상 ADC (0–4095)</option><option value="4">가상 LED 매트릭스</option><option value="5">가상 음향 출력</option></select></label><label>시험값<input id="labValue" type="number" value="1" min="0" max="1"></label><button id="labApply" disabled>기기에 적용</button></div><p>켜짐은 1, 꺼짐은 0입니다. 가상 ADC는 0~4095를 사용합니다. 물리 각도 센서의 판정은 그대로 표시됩니다.</p></details>
+<details><summary>통신 기록</summary><pre id="log" aria-label="USB 명령과 상태 로그">USB 연결 대기</pre></details>
+</main><script src="menus.js"></script><script src="protocol.js"></script><script src="../preview/lcd.js"></script><script src="../preview/arcade_pixels.js"></script><script src="live_lcd.js"></script><script src="bridge_port.js"></script><script src="panel.js"></script></body></html>

@@ -1,0 +1,215 @@
+[
+  {
+    "id": "ad_monitor",
+    "type": "tab",
+    "label": "Accessible Dial — read-only monitor",
+    "disabled": false,
+    "info": "Observes MQTT. No commands, no queries, no dashboard writes. Received state may be retained and does not prove live physical output."
+  },
+  {
+    "id": "ad_monitor_broker",
+    "type": "mqtt-broker",
+    "name": "Local broker (review configuration)",
+    "broker": "127.0.0.1",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "30",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willPayload": "",
+    "willMsg": {}
+  },
+  {
+    "id": "ad_rx_0",
+    "type": "mqtt in",
+    "z": "ad_monitor",
+    "name": "Reported applied state",
+    "topic": "home/light/state",
+    "qos": "0",
+    "datatype": "auto",
+    "broker": "ad_monitor_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 220,
+    "y": 80,
+    "wires": [
+      [
+        "ad_debug_0"
+      ]
+    ]
+  },
+  {
+    "id": "ad_debug_0",
+    "type": "debug",
+    "z": "ad_monitor",
+    "name": "Reported applied state (observed only)",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 560,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "id": "ad_rx_1",
+    "type": "mqtt in",
+    "z": "ad_monitor",
+    "name": "Availability announcement",
+    "topic": "home/light/availability",
+    "qos": "0",
+    "datatype": "auto",
+    "broker": "ad_monitor_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 220,
+    "y": 140,
+    "wires": [
+      [
+        "ad_debug_1"
+      ]
+    ]
+  },
+  {
+    "id": "ad_debug_1",
+    "type": "debug",
+    "z": "ad_monitor",
+    "name": "Availability announcement (observed only)",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 560,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "id": "ad_rx_2",
+    "type": "mqtt in",
+    "z": "ad_monitor",
+    "name": "Observed sync response",
+    "topic": "home/light/sync",
+    "qos": "0",
+    "datatype": "auto",
+    "broker": "ad_monitor_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 220,
+    "y": 200,
+    "wires": [
+      [
+        "ad_debug_2"
+      ]
+    ]
+  },
+  {
+    "id": "ad_debug_2",
+    "type": "debug",
+    "z": "ad_monitor",
+    "name": "Observed sync response (observed only)",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 560,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "ad_rx_3",
+    "type": "mqtt in",
+    "z": "ad_monitor",
+    "name": "Reported rejection",
+    "topic": "home/light/error",
+    "qos": "0",
+    "datatype": "auto",
+    "broker": "ad_monitor_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 220,
+    "y": 260,
+    "wires": [
+      [
+        "ad_debug_3"
+      ]
+    ]
+  },
+  {
+    "id": "ad_debug_3",
+    "type": "debug",
+    "z": "ad_monitor",
+    "name": "Reported rejection (observed only)",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 560,
+    "y": 260,
+    "wires": []
+  },
+  {
+    "id": "ad_rx_4",
+    "type": "mqtt in",
+    "z": "ad_monitor",
+    "name": "Relative ADC sample",
+    "topic": "accessibledial/state/ambient",
+    "qos": "0",
+    "datatype": "auto",
+    "broker": "ad_monitor_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 220,
+    "y": 320,
+    "wires": [
+      [
+        "ad_debug_4"
+      ]
+    ]
+  },
+  {
+    "id": "ad_debug_4",
+    "type": "debug",
+    "z": "ad_monitor",
+    "name": "Relative ADC sample (observed only)",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 560,
+    "y": 320,
+    "wires": []
+  }
+]

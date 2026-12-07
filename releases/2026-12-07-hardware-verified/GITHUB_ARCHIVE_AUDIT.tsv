@@ -1,0 +1,16 @@
+header	old_public_release_vs_active
+adaptive_session.h	MATCH
+audio_feedback.h	MATCH
+calm_input.h	MATCH
+context_services.h	DIFFERENT
+dial_logic.h	MATCH
+matrix_extended.h	MATCH
+matrix_frame.h	MATCH
+report_hardware.h	MATCH
+rotary_ui.h	DIFFERENT
+rotary_wire.h	MATCH
+sonic_audio.h	MATCH
+sonic_wire.h	MATCH
+studio_services.h	DIFFERENT
+white_ui_core.h	DIFFERENT
+white_ui_view.h	DIFFERENT

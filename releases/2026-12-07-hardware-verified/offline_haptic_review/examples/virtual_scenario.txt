@@ -1,0 +1,30 @@
+# Synthetic interaction scenario. Not an experiment or a device command file.
+status
+profile 25
+rotate 1
+apply
+rotate 3
+apply
+rotate 1
+rotate -1
+apply
+link 0
+rotate 1
+link 1
+rotate 1
+sync 50
+sensor 0
+angle 45
+sensor 1
+angle 359
+angle 29
+apply
+profile 1
+angle 0
+angle 3.6
+apply
+profile 10
+rotate -1
+apply
+angle 500
+status

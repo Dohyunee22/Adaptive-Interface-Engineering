@@ -94,3 +94,15 @@ __pycache__/
 
 # Generated SIL and replay outputs
 /tools/angle-input-porting/.build/
+
+/releases/2026-12-07-ble/REFERENCE_UI_KIT_V2/simulation/angle_replay.wasm
+
+/releases/2026-12-07-ble/original_web/site/core.wasm
+
+/releases/2026-12-07-ble/porting_kit/simulation/angle_replay.wasm
+
+/releases/2026-12-07-hardware-verified/REFERENCE_UI_KIT_V2/simulation/angle_replay.wasm
+
+/releases/2026-12-07-hardware-verified/original_web/site/core.wasm
+
+/releases/2026-12-07-hardware-verified/porting_kit/simulation/angle_replay.wasm

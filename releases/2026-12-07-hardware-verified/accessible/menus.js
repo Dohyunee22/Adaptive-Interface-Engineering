@@ -1,0 +1,122 @@
+
+window.dialMenuLabels = [
+  [
+    "ROTATE TO ADJUST"
+  ],
+  [],
+  [
+    "CANCEL",
+    "CLEAR SESSION",
+    "AMBIENT RHYTHM",
+    "COMPARE CAPSULE 1",
+    "COMPARE CAPSULE 2"
+  ],
+  [
+    "STEP 1%",
+    "STEP 10%",
+    "STEP 25%",
+    "TOGGLE DIAL DNA",
+    "DIAL DNA STATUS",
+    "CANCEL"
+  ],
+  [
+    "CANCEL",
+    "APPLY SUGGESTION",
+    "TEACH CURRENT",
+    "PREVIEW PREFERENCE",
+    "APPLY PREFERENCE",
+    "CLEAR PREFERENCES"
+  ],
+  [
+    "CANCEL",
+    "REFRESH LINK"
+  ],
+  [],
+  [
+    "AUDIO READBACK",
+    "WHITE THEME",
+    "DARK THEME",
+    "HIGH CONTRAST",
+    "TOGGLE LARGE",
+    "TOGGLE AUTO HOME",
+    "TOGGLE IDLE",
+    "SAVE SETTINGS",
+    "TOGGLE QUIET",
+    "CANCEL",
+    "TOGGLE AUDIO"
+  ],
+  [
+    "APPLY PRESET 1",
+    "APPLY PRESET 2",
+    "APPLY PRESET 3",
+    "STORE PRESET 1",
+    "STORE PRESET 2",
+    "STORE PRESET 3",
+    "RELAX 25%",
+    "READ 65%",
+    "WORK 85%",
+    "STORE CAPSULE 1",
+    "RESTORE CAPSULE 1",
+    "STORE CAPSULE 2",
+    "RESTORE CAPSULE 2",
+    "RECALL LAST STATE",
+    "CANCEL"
+  ],
+  [
+    "CANCEL",
+    "CLEAR SESSION",
+    "FOCUS 5 MIN",
+    "FOCUS 25 MIN",
+    "STOP FOCUS",
+    "FOCUS STATUS",
+    "FOCUS 15 MIN",
+    "FOCUS 45 MIN",
+    "STOPWATCH TOGGLE",
+    "STOPWATCH STATUS",
+    "RESET STOPWATCH",
+    "PAUSE RESUME FOCUS"
+  ],
+  [
+    "CANCEL",
+    "CLEAR SESSION",
+    "INTERACTION RHYTHM"
+  ],
+  [
+    "CANCEL",
+    "SAVE SETTINGS",
+    "RESTORE DEFAULTS",
+    "TOGGLE IDLE",
+    "TOGGLE AUTO HOME",
+    "TOGGLE AMBIENT ALERT",
+    "AMBIENT ALERT STATUS",
+    "QUICK HOME",
+    "MATRIX STATUS",
+    "AUDIO STATUS"
+  ],
+  [
+    "CANCEL",
+    "AUDIO READBACK",
+    "SECRET MELODY",
+    "SOUND SCULPTURE",
+    "SIGNATURE PREVIEW",
+    "QUICK HOME"
+  ],
+  [
+    "CANCEL",
+    "START 5 MIN",
+    "START 15 MIN",
+    "START 25 MIN",
+    "START 45 MIN",
+    "RESUME TIMER",
+    "RESET TIMER"
+  ],
+  [
+    "CANCEL",
+    "START / RESUME",
+    "RESET STOPWATCH"
+  ],
+  [
+    "CANCEL",
+    "START GAME"
+  ]
+];

@@ -1,0 +1,12 @@
+#pragma once
+
+#define DIAL_ROTARY_ONLY 1
+#define DIAL_SONIC_UX 1
+#define DIAL_ADAPTIVE_UX 1
+#define DIAL_CONTEXT_UX 1
+#define DIAL_STUDIO_UX 1
+#define DIAL_CALM_UX 1
+#define DIAL_FEATURES_UX 1
+#define DIAL_TIME_PAGES 1
+#define DIAL_BLOCKS_GAME 1
+#define DIAL_HANDOVER_UX 1

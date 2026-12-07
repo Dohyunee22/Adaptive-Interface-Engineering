@@ -1,0 +1,11 @@
+PASS: 13 pages, 75 menu labels from C++ controller
+PASS: rotary brightness, virtual pending/ACK, idle exit
+PASS: sensitivity, preset store/restore, scene
+PASS: capsule restore and recall via ACK
+PASS: focus start/pause/resume and stopwatch reset
+PASS: themes, quiet, save payload
+PASS: sculpture, semantic matrix, original 48-note melody and interruption
+PASS: mock ambient preference teach/preview/apply
+PASS: link loss and sensor failure gate
+PASS: all 74 non-Light menu routes reached using turn/dwell (including guarded/rejected actions)
+PASS: 20,000 deterministic random virtual events and pixel range

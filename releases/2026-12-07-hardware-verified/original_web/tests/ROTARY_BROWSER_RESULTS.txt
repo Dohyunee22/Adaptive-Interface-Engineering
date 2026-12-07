@@ -1,0 +1,4 @@
+PASS: browser keyboard rotation only: Activity entry, stopwatch start/pause, timer 5 min, shared tab state, Light adjustment/ACK and idle return
+PASS: all eight board states, real WASM actions/ACK, missing sensor guard, separate stopwatch resume and timer pause/resume, gallery and mobile
+PASS: browser feature data, preference observation, capsule preset snapshot, audio mute and sculpture note/exit
+PASS: direct actions, virtual ACK, environment deadband, preferences, presets/capsules, settings, failure guards, invalid input, stopwatch accumulation/limit, focus pause/resume/completion and link independence

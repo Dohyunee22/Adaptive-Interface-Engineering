@@ -2,129 +2,166 @@
 
 [English](README.md) | 한국어
 
-<img src="docs/portfolio/media/white-studio-banner.svg" alt="Accessible Dial — White Studio" width="360" />
+임베디드 시스템 · 분산 제어 · C++ · FreeRTOS · ESP32-S3 / ESP32 · BLE · WebAssembly
 
-ESP32-S3 · ESP32 · C++ · WebAssembly · MQTT
+회전 입력 기반 HMI(Human–Machine Interface)로, 사용자 입력 처리와 주변장치 제어를 두 마이크로컨트롤러에 분리했다. 입력 해석의 일관성, 노드 간 상태 동기화, 화면 출력 정합성, 제한된 자원 관리, 재현 가능한 소프트웨어 검증을 주요 설계 문제로 다뤘다. 임베디드 시스템 수업 프로젝트로 소프트웨어 작성과 통합을 직접 수행했으며 공동 개발 기여 범위는 별도 기록한다.
 
-[![SIL build](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml/badge.svg?branch=main)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml) [![Angle input tests](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml/badge.svg?branch=main)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml)
+[웹 SIL 시뮬레이션](https://accessible-dial-white.netlify.app/) · [실물 검증](docs/HARDWARE_VALIDATION_20261207.md) · [릴리스 기록](docs/RELEASE_NOTES_20261207.md) · [개발 기여](CONTRIBUTIONS.md)
 
-## 개요
-
-2026년 임베디드 시스템 실험 프로젝트로 개발한 회전형 인터페이스이다. 하나의 다이얼로 메뉴 탐색, 설정값 변경 및 로컬 애플리케이션을 제어한다. 입력 처리와 출력 상태를 분리하며, 펌웨어의 C++ 모듈을 WebAssembly로 컴파일하여 물리 장치 연결 전 동일한 인터페이스 로직을 검증한다.
-
-## 데모
-
-<a href="https://accessible-dial-white.netlify.app/">
-  <img src="docs/portfolio/media/sil-light-preview.png" alt="가상 다이얼, LCD 및 밝기 제어 화면" width="680" />
-</a>
-
-[웹 가상 실험실](https://accessible-dial-white.netlify.app/) · [SIL v1.1.0 릴리스](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/releases/tag/sil-v1.1.0) · [UI 디자인](docs/portfolio/DESIGN_GALLERY.md)
-
-## 시스템 구성
+## 1. 시스템 아키텍처
 
 ```mermaid
 flowchart LR
-    I[회전 입력] --> A[입력 어댑터]
-    A --> C[C++ 상태 머신]
-    C --> L[LCD / 로컬 기능]
-    C -->|MQTT 요청| R[Receiver]
-    R -->|상태 응답| C
-    C -. 공통 모듈 .-> W[WASM / SIL]
+  E[회전 각도 입력] --> A[ESP32-S3 Sender]
+  subgraph S[송신부 펌웨어]
+    A --> Q[이벤트 큐]
+    Q --> F[애플리케이션 상태 머신]
+    F --> D[화면 스냅샷]
+    D --> L[버퍼 기반 원형 LCD]
+    F <--> P[BLE 프로토콜 및 세션]
+  end
+  P <-->|GATT 요청 및 상태 보고| R[ESP32 Receiver]
+  subgraph B[수신부 펌웨어]
+    R --> O[출력 제어기]
+    O --> RGB[RGB PWM]
+    O --> M[LED Matrix]
+    O --> Z[Buzzer]
+    C[IO Cube CdS] --> R
+    O --> V[출력 Readback]
+    V --> R
+  end
 ```
 
-| 구성 | 역할 |
-| --- | --- |
-| ESP32-S3 Sender | 각도 입력 처리, 메뉴 상태 관리, LCD, 로컬 기능 |
-| ESP32 Receiver | RGB PWM, LED Matrix, Buzzer, 출력 상태 보고 |
-| MQTT | 제어 요청 및 상태 응답. 요청값과 확인값을 구분 |
-| Node-RED | 읽기 전용 상태 모니터링 |
-| C++ / WebAssembly | 공통 제어 모듈 및 가상 장치 모델 |
+Sender는 애플리케이션 상태를 관리하고 회전·정지 입력을 해석하며 LCD 스냅샷과 출력 요청을 생성한다. Receiver는 주변장치를 제어하고 센서 정보·지원 기능·ACK를 반환한다. 별도의 가상 플랫폼은 일부 C++ 모듈을 WebAssembly로 컴파일해 사용하며 실물 제어와 구분한다. MQTT/Node-RED를 포함한 Receiver_v5와 exact_output은 과거 참조 경로이며 현재 BLE 연결에 필수로 거치는 단계가 아니다.
 
-위 구성은 설계 및 소프트웨어 구현 범위이며, Sender와 Receiver의 실제 통신 통합은 별도 시험 대상이다.
+| 계층 | 담당 기능 | 구현 소스 |
+|---|---|---|
+| 입력 처리 | 센서 상태, 각도 경계, 잔여 이동량, 정지 입력 | [angle_input.h](releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/src/accessible_kit/angle_input.h), [dial_logic.h](releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/src/accessible_kit/dial_logic.h) |
+| 애플리케이션 | 메뉴 상태, 전이, 시간 서비스, 설정, 가상 서비스 | [white_ui_core.h](releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/src/accessible_kit/white_ui_core.h), [AccessibleRuntime.hpp](releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/AccessibleRuntime.hpp) |
+| 통신 | 프레이밍, 연결 epoch, 요청·응답, 세션 소유권 | [BleWire.h](releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/BleWire.h), [session.h](releases/2026-12-07-hardware-verified/receiver/ble_central/src/session.h) |
+| 화면 | 스냅샷 기반 LCD 렌더링 및 RGB565 증분 전송 | [BufferedLCDPanel.h](releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/BufferedLCDPanel.h) |
+| 하드웨어 추상화 | PWM 출력·readback, Matrix, 음향, 조도 | [board.h](releases/2026-12-07-hardware-verified/receiver/ble_central/src/board.h) |
+| 검증 | 호스트 스텁, 통신 통합 시험, WASM·브라우저 회귀 | [시험 코드](releases/2026-12-07-hardware-verified/tests/), [BLE 시험](releases/2026-12-07-hardware-verified/receiver/ble_central/tests/), [SIL 소스](releases/2026-12-07-hardware-verified/original_web/) |
 
-## 구현
+## 2. 구현 기능
 
-- **회전 입력:** 각도 차분, 방향 판별, 래핑 처리, 무효 샘플 및 입력 공백 처리. 현재 페이지와 모드에 따라 메뉴 탐색, 설정값 변경, 로컬 기능의 입력을 분리한다.
-- **밝기 제어:** 0~100% 설정값을 8-bit PWM 값으로 변환한다. 일치하는 상태 응답을 수신한 경우에만 확인값을 갱신하며, 중복·지연 응답 및 연결 오류를 처리한다.
-- **인터페이스:** White Edition, LCD 페이지 16개, 메뉴 라벨 89개, 9×8 LED Matrix 논리 패턴 15종, 타이머·스톱워치·Blocks. 실행 중인 로컬 기능은 회전 입력을 자체 처리한다.
-- **음향:** 설정값 확인음, 방향·경계값 알림, 모스 부호, 음계 및 멜로디를 구현한다.
-- **상황 인식:** 조도 구간별 선호도를 제한된 이동평균으로 갱신하고, 회전 입력에 따라 미세 조작 감도를 조정한다. 학습된 ML 모델은 사용하지 않는다. 조도 입력은 기본 비활성화 상태이며 SIL에서는 가상 센서값을 사용한다.
-- **공통 소스:** 펌웨어 헤더 15개를 SIL 빌드에서 재사용한다. 오프라인 각도 재생 도구는 시간 정보가 포함된 CSV를 C++ UI 모델의 입력으로 사용한다.
+| 시스템 | 기능 |
+|---|---|
+| 회전 HMI | 16개 화면, 89개 메뉴 라벨, 회전·정지 탐색, 감도 및 설정 |
+| 조명 | 0~100% 논리 밝기 연속 제어, RGB PWM 및 ACK |
+| 환경 인식 | IO Cube에 연결한 CdS 조도 센서, 선호도 미리보기, 사용자 승인, 데드밴드 |
+| 시각 피드백 | 원형 LCD, 의미 기반 LED Matrix, 72픽셀 프레임 처리 |
+| 청각 피드백 | Buzzer, Secret Melody, Sound Sculpture, Quiet 모드, 기능 가용성 기반 재생 |
+| 서비스 | 집중·카운트다운 타이머, 스톱워치, 프리셋, 캡슐, Blocks 게임 |
+| 통신 | BLE 송수신, 상태 보고, 세션 소유권 및 연결 복구 |
+| 가상 플랫폼 | 브라우저 SIL, 가상 센서, 결정론적 입력 재생 |
 
-[제어 로직](docs/portfolio/ENGINEERING_CASE_STUDY.md) · [하드웨어 및 상황 인식](docs/portfolio/HARDWARE_AND_ADAPTIVE_IOT.md) · [소스 관리](docs/portfolio/SOURCE_OWNERSHIP.md) · [각도 입력 재생](tools/angle-input-porting/README.md)
+터치 입력 및 MQTT/Node-RED 실물 연동 검증을 완료했다. 능동형 햅틱은 별도로 검증을 완료했다. 보관된 BLE 펌웨어의 모터 출력은 비활성화되어 있으며 능동 모터 구동 구현본과 구분한다.
 
-## 검증
+## 3. 안정성 확보를 위한 설계
 
-### Software-in-the-Loop (SIL v1.1.0)
+### 3.1 입력 무결성과 상태 머신
 
-| 시험 | 범위 및 결과 |
-| --- | --- |
-| 코어 회귀 | 5개 시험 모음, 고정 시드 가상 이벤트 20,000개 통과 |
-| 메뉴 탐색 | 조명 이외의 88개 경로(거부 동작 포함) 검증 |
-| 상태 응답 경계 | 타이머·스톱워치·게임 종료 시퀀스 100개 검증 |
-| Chromium | 데스크톱·모바일 입력, 로컬 기능 입력 제한, 가상 ACK 검증 |
-| 빌드 및 배포 | WASM 빌드, 브라우저 시험, 릴리스 CI 통과 |
+센서 값을 곧바로 명령으로 사용하는 대신 논리적 회전 이동량으로 변환한다. 각도 경계, 역회전, 비정상 샘플, 반회전 모호성, 시간 카운터 롤오버를 시험한다. 샘플 간격이 100ms를 초과하면 입력 기준을 재설정하여 누락된 구간의 이동량을 추정하지 않는다. 모드·프로파일 전환과 센서 이상도 회귀 시험에 포함했다.
 
-[릴리스 CI](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47157536520) · [상세 시험 기록](docs/portfolio/VERIFICATION.md)
+애플리케이션은 상태 전이와 가드 조건을 기반으로 조작을 처리한다. 타이머·스톱워치·게임·조명 전이의 경계 조건을 검증하고, 조도 기반 추천은 사용자 승인 전까지 미리보기 상태로 유지한다. 출력 요청과 ACK가 확인된 출력 상태를 구분한다.
 
-### 타깃 빌드 및 Receiver 실물 시험 (2026-12-05)
+### 3.2 태스크 및 메모리 관리
 
-PlatformIO 6.2.0 / Espressif32 6.9.0 / Arduino-ESP32 2.0.17. 실물 시험 보드는 Kepler-ESP-A(ESP32-D0WDQ6 rev. 1.0)이며 USB 단독 진단 환경에서 시험하였다.
+32개 항목의 고정 크기 이벤트 큐와 정적 할당 FreeRTOS 애플리케이션 태스크를 사용한다. 큐는 동기화로 보호하고, 샘플이 아닌 이벤트에는 더 낮은 수용 한도를 적용한다. 큐 포화 또는 기능 사용 불가 시 오류를 반환한다. 화면 스냅샷 역시 잠금으로 보호하여 상태 처리와 화면 표현을 분리했다. 이는 코드 수준의 자원 관리이며 최악 실행시간이나 스케줄링 지연에 대한 실측 보장은 아니다.
 
-| 시험 항목 | 결과 |
-| --- | --- |
-| ESP32-S3 Sender / ESP32 Receiver 컴파일 | 2/2 통과 |
-| Receiver 펌웨어 업로드 | 성공, 기록된 Flash 쓰기 해시 일치 |
-| PWM 설정값 전수 검사 | 101/101 |
-| 반복 명령 | 50/50 |
-| 상태 응답 및 Sequence | 158/158, Matrix 정상 상태 보고 |
-| 입력 예외 처리 | 범위 초과, 비정상 프레임 및 상태 보존 시험 통과 |
-| 음향 순차 실행 | 29종 × 3회, 87회 완료 로그 확인 |
-| 실물 진단 도구 및 기록 | Python 도구 2종, 중간 PASS 기록 188건 보존 |
+### 3.3 BLE 프로토콜과 출력 정합성
 
-PWM과 Matrix 수치는 UART 보고값이며 광량·파형 계측 결과가 아니다. 음향은 임시 진단 펌웨어의 재생 완료 로그이다. 188건은 전체 실물 시험 완료 건수가 아닌 중간 기록이며, 위 항목과 중복된다.
+```mermaid
+sequenceDiagram
+  participant S as Sender
+  participant R as Receiver
+  participant O as 출력 제어기
+  R->>S: 장치 식별, 역할, 세션 개설
+  R->>S: 애플리케이션 상태 조회
+  S-->>R: 세션, 요청 ID, 목표값
+  R->>O: 밝기 적용
+  O-->>R: PWM Readback
+  alt 목표값 일치
+    R->>S: 세션 및 요청 ID와 ACK
+    S-->>R: ACK 승인 또는 거절
+  else 목표값 불일치
+    Note over R,O: 성공 ACK 미전송
+  end
+  R->>S: Heartbeat 및 센서·지원 기능 보고
+```
 
-[Receiver 실물 검증 기록](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [진단 도구](tools/hardware-validation/README.md) · [검증 자료 반영 커밋](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/commit/07b6619edff17eb80e85e968e66c31c7c2f6100b)
+- GATT 청크, 입력 라인 및 응답 버퍼의 크기를 제한하고 잘못된 입력과 프로토콜 순서를 검사한다.
+- 연결 epoch와 세션 토큰으로 이전 연결과 현재 연결을 구분한다. ACK에는 요청 식별자를 사용하며 논리 출력 readback 결과를 확인한다.
+- Receiver heartbeat 및 2,200ms 소유권 lease를 사용한다. 만료 시 소유권을 무효화하고 Matrix를 지우며 이전 음향을 중단한다. 음향 generation으로 이전 재생 계획의 재사용을 방지한다.
+- 조도·Matrix·음향 가용성을 보고하고 연결 상태, 센서 상태, Quiet 및 다른 서비스와의 충돌 조건을 통해 재생을 제한한다.
 
-## 빌드 및 실행
+PWM readback은 논리 출력 설정의 검증이며 실제 광량 측정과는 다르다. Lease 시간은 설정값으로 전체 복구 시간의 실측값은 아니다.
 
-필요 환경: wasm32 지원 clang++, wasm-ld, Node.js 22, Python 3.
+### 3.4 LCD 및 주변장치 정합성
+
+이전·현재 240×16 RGB565 스트립을 비교하고 변경된 16×16 타일만 전송한다. 동일 화면은 재전송하지 않으며 스트립 버퍼의 기록된 메모리 사용량은 15,872바이트다. 전체 240×240 프레임버퍼 없이 불필요한 화면 지우기와 SPI 전송을 줄인다. 증분 출력과 전체 기준 렌더링을 비교하고 LCD 태스크 복구, 지연된 스냅샷, 화면 전원 상태 전환, 게임 진입·종료를 시험했다.
+
+Matrix는 72개 논리 픽셀의 프레임을 검증하고 제한된 열 이동 보정을 지원한다. 음향 계획에는 revision/generation 검사를 적용한다. 주변장치 부재 및 연결 손실을 시험한다. 논리 범위·픽셀·버퍼 검증과 실제 파형·광량·음향 계측은 구분한다.
+
+### 3.5 SIL 및 재현 가능한 빌드
+
+일부 C++ 로직을 WASM으로 컴파일하고 가상 플랫폼 어댑터로 검증한다. CSV 입력 재생, 기준 렌더러 비교 및 결정론적 가상 이벤트로 상태 전이와 출력 일관성을 확인한다. 호스트 스텁을 이용해 실물 전원 인가 없이 Sender/Receiver 코드를 시험한다. GitHub Actions는 소스 기반 SIL 빌드, 코어 회귀 시험, Chromium 인터랙션 시험 및 체크섬이 포함된 정적 사이트 패키징을 수행한다. 별도의 Snapshot CI는 보관 소스 무결성과 Host/SIL 시험을 검증한다.
+
+생성된 WASM은 현재 Git 추적에서 제외한다. 보관된 여섯 생성 파일은 복원 도구로 원본 SHA-256 목록과 대조할 수 있으며 소스 기반 빌드도 별도로 제공한다.
+
+## 4. 검증 결과
+
+| 시험 | 기록된 결과 |
+|---|---:|
+| 원본 렌더러 비교 | 193/193 PASS |
+| RGB565 버퍼 프레임 | 260/260 PASS |
+| 동일 LCD 프레임 | 타일 전송 0회 |
+| 부팅 전송 횟수(호스트) | 기준 타일 전송 225회 대비 15회 |
+| WASM 샘플 재생 | 참조 103행 PASS |
+| 양방향 회전 시험 | 1,000건 PASS |
+| 상태 전이·ACK 경계 | 100건 PASS |
+| 조명 외 메뉴 경로 | 88개 확인(가드 포함) |
+| 결정론적 가상 이벤트 | 20,000건 PASS |
+| BLE 호스트 통합 시험 | 9/9 PASS |
+| GitHub PR 검사, 커밋 `0a51080` | 성공 4, 실패 0, 태그 배포 작업 생략 1 |
+
+시험 건수와 통과 결과는 검증 범위를 나타내며 현장 고장률을 의미하지 않는다. [UI 검증 로그](releases/2026-12-07-hardware-verified/DEMO_UI_TEST_RESULTS.txt), [BLE 검증 로그](releases/2026-12-07-hardware-verified/DEMO_BLE_TEST_RESULTS.txt), [Mac 빌드 기록](releases/2026-12-07-hardware-verified/MAC_UI_BUILD_EVIDENCE.txt), [CI 실행 기록](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47813239788)을 근거로 보존한다.
+
+### 실물 검증 결과 — 2026년 12월 7일 완료
+
+| 실물 검증 항목 | 결과 |
+|---|---|
+| 실측 회전 데이터, Sender 상태 머신 및 LCD 연동 | 완료 |
+| RGB 광량·PWM 파형, LED Matrix 실제 픽셀 출력 | 완료 |
+| Buzzer 청음 및 음향 계측 | 완료 |
+| IO Cube에 연결된 CdS 조도 센서 및 터치 입력 | 완료 |
+| BLE, MQTT 및 Node-RED 실물 연동 | 완료 |
+| 장시간 안정성 및 사용자 접근성 평가 | 완료 |
+| 능동형 햅틱 | 별도 검증 완료 |
+
+실물 검증 결과는 개발자가 직접 수행한 시험을 기준으로 한다. 보관된 BLE 기준본과 별도로 검증한 능동형 햅틱 구현은 [실물 검증 기록](docs/HARDWARE_VALIDATION_20261207.md)에서 구분한다.
+
+## 5. 전자공학 분야와의 연계
+
+| 분야 | 프로젝트를 통해 구현한 설계·검증 역량 |
+|---|---|
+| 자동차 전장·HMI | 상태 머신, 분산 노드 동기화, 출력 확인, 타임아웃 및 기능 저하 상태 처리 |
+| 반도체·장비 제어 소프트웨어 | 주변장치 인터페이스, 센서 데이터 해석, 제한된 버퍼, 진단 경로 및 재현 가능한 회귀 시험 |
+| 시스템 아키텍처·펌웨어 | 계층별 책임 분리, 하드웨어 추상화, RTOS 태스크 구성, 통신 계약, 자원 절충 |
+| 검증·평가 | Host/SIL 분리, 스텁 기반 오류 상황 주입, 경계 조건 시험, 기준 출력 비교, CI와 산출물 추적 |
+
+마이크로컨트롤러 기반 연구·교육용 프로토타입이며 자동차 양산 ECU, ASIC/RTL 설계 또는 ISO 26262 인증 시스템이 아니다. 산업 분야와의 연계는 설계 및 검증 방법의 적용 가능성을 설명한 것이다.
+
+## 6. 저장소 및 재현 방법
+
+[12월 7일 실물 확인 기준본](releases/2026-12-07-hardware-verified/)을 현재 BLE 통합의 기준 소스로 관리한다. 이전 릴리스는 개발 이력으로 유지한다. 호스트 검증 시 전체 Git 이력을 포함해 복제한 뒤 저장소 루트에서 실행한다.
 
 ```bash
-cd hardware-handover/web/white-studio-minimal
-bash build.sh
-bash test.sh
-python3 -m http.server 8000 --bind 127.0.0.1 --directory site
+python3 tools/restore_release_wasm.py
+cd releases/2026-12-07-hardware-verified
+shasum -a 256 -c RELEASE_SHA256.txt
+bash RUN_RELEASE_CHECKS.command
 ```
 
-브라우저에서 http://127.0.0.1:8000 접속. 생성된 HTML과 WASM은 Git 추적 대상에서 제외하며, 릴리스에는 시험을 거친 정적 파일과 SHA-256 체크섬을 포함한다.
-
-[브라우저 시험 환경](hardware-handover/web/white-studio-minimal/README.md)
-
-## 소스 구조
-
-| 경로 | 내용 |
-| --- | --- |
-| [`hardware-handover/firmware/AccessibleDial/`](hardware-handover/firmware/AccessibleDial/) | 현재 Sender·Receiver 펌웨어 |
-| [`hardware-handover/web/white-studio-minimal/`](hardware-handover/web/white-studio-minimal/) | 현재 SIL 시뮬레이터 |
-| [`tools/angle-input-porting/`](tools/angle-input-porting/) | 각도 CSV 재생 및 어댑터 시험 |
-| [`tools/hardware-validation/`](tools/hardware-validation/) | Receiver 진단 및 음향 시험 도구 |
-| [`docs/portfolio/`](docs/portfolio/) | 설계, 개발 이력, 시험 기록 |
-| `.github/workflows/` | 빌드, 회귀 시험, 릴리스 자동화 |
-
-루트의 `firmware/`, `web/`는 이전 버전의 스냅샷이다. 현재 통합 기준 소스는 `hardware-handover/`이다.
-
-## 검증 범위 및 남은 작업
-
-- 실측 회전 데이터와 Sender 상태 머신 및 LCD 연동
-- RGB 광량·PWM 파형, Matrix 실제 픽셀 출력, Buzzer 청음 및 음향 계측
-- CdS 조도 센서, 터치 입력, MQTT 및 Node-RED 실물 연동
-- 장시간 안정성 및 사용자 접근성 평가, 능동형 햅틱 별도 검증
-
-REAL CUBE는 현재 범위에서 제외한다. 접근성은 설계 목표이며 인증 또는 사용자 평가를 완료했다는 의미는 아니다.
-
-## 담당 업무
-
-소프트웨어 및 인터페이스 통합: 요구사항 정의, 회전 인터페이스와 제어 로직 설계, 펌웨어·웹 통합, 시험 및 릴리스 관리, 하드웨어 연동 지원.
-
-[담당 업무](CONTRIBUTIONS.md) · [개발 이력](docs/portfolio/DEVELOPMENT_MILESTONES.md) · [하드웨어 인수인계](hardware-handover/START_HERE_KR.md)
+웹 단독 시험은 [SIL 빌드 설명](releases/2026-12-07-hardware-verified/original_web/README.md)을 참고한다. 공개 웹 시뮬레이션은 실물과 독립적이며 README 수정으로 자동 재배포되지 않는다. 검증 범위와 기여 내역은 [실물 검증](docs/HARDWARE_VALIDATION_20261207.md), [릴리스 기록](docs/RELEASE_NOTES_20261207.md), [개발 기여](CONTRIBUTIONS.md)에 기록한다.

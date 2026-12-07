@@ -1,0 +1,15 @@
+PASS: 13 pages, 77 menu labels from C++ controller
+PASS: rotary brightness, virtual pending/ACK, idle exit
+PASS: sensitivity, preset store/restore, scene
+PASS: capsule restore and recall via ACK
+PASS: focus start/pause/resume and stopwatch reset
+PASS: themes, quiet, save payload
+PASS: sculpture, semantic matrix, original 48-note melody and interruption
+PASS: mock ambient preference teach/preview/apply
+PASS: link loss and sensor failure gate
+PASS: all 76 non-Light menu routes reached using turn/dwell (including guarded/rejected actions)
+PASS: 20,000 deterministic random virtual events and pixel range
+PASS: direct actions, virtual ACK, environment deadband, preferences, presets/capsules, settings, failure guards, invalid input, stopwatch accumulation/limit, focus pause/resume/completion and link independence
+PASS: new rotary status paths; virtual matrix blank on failure; audio unavailable blocks playback and stops sculpture
+PASS: preview survives notice expiry, explicit second rotary approval changes actual virtual value only after ACK
+PASS: loss cancels preview, disabled ambient guard and notice pattern

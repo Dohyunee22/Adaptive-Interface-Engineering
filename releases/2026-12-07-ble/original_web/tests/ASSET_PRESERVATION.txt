@@ -1,0 +1,1 @@
+PASS: original concept board and two Studio Groove MP4s byte-identical to hardware master. Embedded WASM and board match standalone files. Gallery contains only original board and two approved MP4s.

@@ -1,0 +1,6 @@
+Local native tests (2026-12-07; no physical hardware)
+PASS LCD task: boot fault recovery, deferred snapshot, off/on latest frame, game entry/exit, redraw without new snapshot
+PASS 260 buffered RGB565 frames match fresh reference; duplicate frames transmit 0 tiles; no direct erase primitives; max 225/225 tiles
+PASS 91 full/incremental RGB565 frame comparisons
+PASS exact C++/browser LCD pixels for boot and 90 combinations of fonts, glyphs, themes, gauges, charts and blocks
+ESP32-S3 target build, SPI timing and physical display: not tested for V2.

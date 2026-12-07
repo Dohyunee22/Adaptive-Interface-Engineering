@@ -1,0 +1,21 @@
+.arc-panel{margin:12px 0 7px}
+.arc-main,.arc-mode,.arc-gamebar,.arc-pad,.arc-aux{display:flex;align-items:center;gap:8px}
+.arc-main{justify-content:center}.arc-mode{margin:0 0 0 4px;font-size:.75rem;color:var(--muted)}
+.arc-mode select{max-width:115px;border:1px solid var(--line);border-radius:5px;padding:8px 4px;background:#fff;color:var(--ink);font:inherit}
+button.arc-trigger{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:41px;min-width:89px;background:var(--blue);color:white;border:1px solid var(--blue);border-radius:6px;font-weight:700;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.arc-button-icon{width:13px;height:13px;border:1.5px solid currentColor;border-radius:100%;position:relative}
+.arc-button-icon::before{content:"";position:absolute;inset:3px;background:currentColor;border-radius:100%}
+button.arc-trigger.is-down{background:#162d69;transform:translateY(1px)}
+.arc-panel .hint{text-align:center;font-size:.72rem;line-height:1.5;margin:6px 0 11px}
+.arc-gamebar{border-top:1px solid var(--line);padding-top:10px}.arc-game-name{font-size:.84rem;color:var(--ink);font-weight:700;margin-right:auto}
+.arc-gamebar button{font-size:.77rem;padding:6px 10px}.arc-summary{margin:4px 0 0;color:var(--blue);font-size:.75rem;line-height:1.5}.arc-summary:empty{display:none}
+.arc-focus-open{overflow:hidden}.arc-dialog{position:fixed;inset:0;top:0;bottom:0;left:0;right:0;z-index:9999;background:rgba(3,9,20,.95);color:#e4edf1;overflow:auto;display:flex;justify-content:center;align-items:safe center;overscroll-behavior:contain}
+.arc-dialog[hidden]{display:none}.arc-focus{margin:auto;max-width:680px;width:100%;padding:18px 20px;text-align:center}
+.arc-focus header{display:flex;align-items:center;justify-content:space-between;margin:0 auto 8px;max-width:510px}
+.arc-focus h2{margin:0;font-size:1.08rem;color:#e4edf1}.arc-focus button{padding:8px 14px;background:#142638;border:1px solid #46616f;color:#e4edf1;min-height:40px;min-width:45px;border-radius:6px}
+.arc-focus button:disabled{opacity:.45}.arc-focus button:focus-visible,.arc-panel button:focus-visible{outline:3px solid #d5a623;outline-offset:2px}
+#arcFocusLCD{display:block;width:min(100%,61vh,490px);height:auto;margin:auto;border-radius:50%;image-rendering:pixelated;box-shadow:0 0 0 1px #294154,0 0 0 7px #101b28}
+#arcFocusStatus{font-size:.82rem;font-variant-numeric:tabular-nums;color:#b8d5d8;margin:15px 0 11px}.arc-pad,.arc-aux{justify-content:center}.arc-pad button{min-width:56px;font-size:1.04rem}.arc-pad .arc-trigger{color:#0b1928;background:#8de0e8;border-color:#8de0e8;min-width:96px}
+.arc-aux{margin-top:7px}.arc-aux button{font-size:.75rem;background:transparent;min-height:35px}
+@media(max-width:370px){.arc-main{flex-wrap:wrap}.arc-gamebar button{padding:5px}.arc-mode{margin-left:0}}
+@media(max-height:480px) and (orientation:landscape){.arc-focus{display:grid;grid-template-columns:min(66vh,310px) 1fr;align-items:center;gap:7px 16px}.arc-focus header{grid-column:2;grid-row:1;width:100%}#arcFocusLCD{grid-column:1;grid-row:1 / span 4;width:100%}.arc-pad,.arc-aux,#arcFocusStatus{grid-column:2}}

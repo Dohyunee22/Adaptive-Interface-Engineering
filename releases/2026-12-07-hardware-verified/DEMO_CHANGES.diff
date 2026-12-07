@@ -1,0 +1,306 @@
+--- a/firmware/HapticKnobAutoTune/AccessibleRuntime.hpp
++++ b/firmware/HapticKnobAutoTune/AccessibleRuntime.hpp
+@@ -213,12 +213,25 @@
+ static std::atomic<bool> stopMusicRequested{false};
+ inline void requestMusicRelease(){stopMusicRequested.store(true);}
+ inline void musicStartedBy(uint32_t epoch){musicSourceEpoch=epoch;}
+-inline bool musicCanStart(const accessible::Snapshot&){return false;}
+-inline void musicView(accessible_ui::Snapshot&){}
++inline bool musicCanStart(const accessible::Snapshot& s){
++  return ownerSession>0 && s.link && s.sensorHealthy && s.audioAvailable && s.audioEnabled && !s.quiet &&
++         accessible::musicModalAvailable();
++}
++inline void musicView(accessible_ui::Snapshot& v){
++  const auto& m=music_demo::player;
++  if(!m.active())return;
++  v.blank=false;v.editing=false;v.matrixVisible=false;v.gameVisible=false;v.graph=false;
++  v.gauge=m.volume();v.large=true;
++  snprintf(v.heading,sizeof v.heading,"MUSIC TEST");
++  snprintf(v.value,sizeof v.value,"%d%%",m.volume());
++  snprintf(v.subtitle,sizeof v.subtitle,"%s",m.title());
++  snprintf(v.detail,sizeof v.detail,"%s",m.paused()?"PAUSED":"TURN: VOLUME");
++  snprintf(v.footer,sizeof v.footer,"USB: APP MUSICSTOP");
++}
+ inline void syncMusicMode(){
+   bool active=music_demo::player.active();
+   if(active && (!workerEnabled || (musicSourceEpoch&&musicSourceEpoch!=blewire::bus.link()) ||
+-                (musicFocused&&musicSession!=ownerSession) || !accessible::snapshot().link)){
++                (musicFocused&&musicSession!=ownerSession) || !musicCanStart(accessible::snapshot()))){
+     music_demo::player.stop();active=false;
+   }
+   if(active!=musicFocused){
+@@ -258,7 +271,7 @@
+ }
+ template<class Tx> inline void processFrom(const Event& e,uint32_t current,Tx& tx,uint32_t epoch) {
+   const bool wireless=epoch!=0;
+-  if(e.kind==Kind::Capabilities){tx.enqueue("APPCAPS,USBV1,CLICK0,HAPTIC0,MUSIC0");return;}
++  if(e.kind==Kind::Capabilities){tx.enqueue("APPCAPS,USBV1,CLICK0,HAPTIC0,MUSIC1");return;}
+   if(e.kind>=Kind::MusicState&&e.kind<=Kind::MusicVolume){
+     auto& music=music_demo::player;music.tick(current);
+     if(e.kind==Kind::MusicState){
+--- a/receiver/ble_central/src/board.h
++++ b/receiver/ble_central/src/board.h
+@@ -24,7 +24,7 @@
+   portMUX_TYPE leaseLock=portMUX_INITIALIZER_UNLOCKED;
+   bool owned=false;
+   uint32_t seen=0,generation=0,audioGeneration=0;
+-  std::atomic<int> setting{0};
++  std::atomic<int> setting{0}, columnShift{0};
+   struct Music {int track=-1,volume=0;bool paused=false;uint32_t position=0,at=0;} musicState;
+   bool musicAudio=false;int musicHz=-1,musicLevel=-1;
+   Plan active{};
+@@ -69,9 +69,9 @@
+     rgbReady=true;
+     const uint8_t pins[]={12,13,14};
+     for(unsigned i=0;i<3;++i){
+-      pinMode(pins[i],OUTPUT);digitalWrite(pins[i],LOW);
++      pinMode(pins[i],OUTPUT);digitalWrite(pins[i],KeplerRgbActiveLow?HIGH:LOW);
+       if(!ledcSetup(i,500,8)){rgbReady=false;continue;}
+-      ledcAttachPin(pins[i],i);ledcWrite(i,0);
++      ledcAttachPin(pins[i],i);ledcWrite(i,keplerDuty(0));
+     }
+     soundReady=sounds&&ledcSetup(SoundChannel,2000,8)>0;
+     if(soundReady)ledcAttachPin(25,SoundChannel);
+@@ -86,7 +86,7 @@
+   int read()const{
+     if(!rgbReady)return -1;
+     const int level=setting.load();
+-    const unsigned duty=dutyFor(level);
++    const unsigned duty=keplerDuty(level);
+     for(unsigned i=0;i<3;++i){
+       const auto actual=ledcRead(i);
+       if(actual!=duty&&!(duty==255&&actual==256))return -1;
+@@ -95,20 +95,28 @@
+   }
+   bool apply(int value){
+     if(!rgbReady||value<0||value>100)return false;
+-    for(unsigned i=0;i<3;++i)ledcWrite(i,dutyFor(value));
++    for(unsigned i=0;i<3;++i)ledcWrite(i,keplerDuty(value));
+     setting=value;
+     const uint32_t start=millis();
+     while(read()<0&&uint32_t(millis()-start)<6)delay(1);
+     return read()==value;
+   }
++  int matrixShift()const{return columnShift.load();}
++  bool setMatrixShift(int shift){
++    if(shift< -2||shift>2)return false;
++    columnShift=shift;return true;
++  }
++  unsigned pwm(unsigned channel)const{return ledcRead(channel);}
+   bool pixels(const uint8_t* frame){
+     if(!displayLock||xSemaphoreTake(displayLock,pdMS_TO_TICKS(90))!=pdTRUE)return false;
+     bool ok=responds();
+     if(ok&&!matrixReady){ok=matrix.begin(MatrixAddress);if(ok)matrix.setRotation(0);}
++    const int shift=columnShift.load();
+     for(unsigned y=0;y<8&&ok;++y){
+       ok=responds();
+       if(ok)for(unsigned x=0;x<9;++x){
+-        matrix.drawPixel(MATRIX_ROTATION==2?8-x:x,MATRIX_ROTATION==2?7-y:y,frame[9*y+x]);
++        matrix.drawPixel(keplerMatrixX(MATRIX_ROTATION==2?8-int(x):int(x),shift),
++                         MATRIX_ROTATION==2?7-y:y,frame[9*y+x]);
+       }
+     }
+     matrixReady=ok&&responds();
+--- a/receiver/ble_central/src/settings.h
++++ b/receiver/ble_central/src/settings.h
+@@ -11,3 +11,15 @@
+ #define KEPLER_CDS_ENABLED 0
+ #endif
+ constexpr bool KeplerCdS=KEPLER_CDS_ENABLED!=0;
++
++// Electrical polarity must match the actual LED circuit. Default preserves original.
++#ifndef KEPLER_RGB_ACTIVE_LOW
++#define KEPLER_RGB_ACTIVE_LOW 0
++#endif
++constexpr bool KeplerRgbActiveLow=KEPLER_RGB_ACTIVE_LOW!=0;
++inline unsigned keplerDuty(int level){
++  const unsigned duty=(unsigned(level)*255u+50u)/100u;
++  return KeplerRgbActiveLow?255u-duty:duty;
++}
++// Offset is a cyclic physical-column correction, preserving all 72 pixels.
++inline int keplerMatrixX(int x,int shift){return (x+shift+9)%9;}
+--- a/receiver/ble_central/src/main.cpp
++++ b/receiver/ble_central/src/main.cpp
+@@ -138,6 +138,17 @@
+     const char* state=paused&&stopped?"PAUSED":paired?"CONNECTED":"SCANNING";
+     Serial.printf("KEPLER STATUS %s level=%d matrix=%d buzzer=%d\n",state,outputs.read(),
+                   int(outputs.matrixAvailable()),int(outputs.soundAvailable()));
++  }else if(!strcmp(line,"DIAG")){
++    Serial.printf("KEPLER DIAG level=%d pwm=%u,%u,%u active_low=%d adc=%d mxshift=%d\n",
++                  outputs.read(),outputs.pwm(0),outputs.pwm(1),outputs.pwm(2),
++                  int(KeplerRgbActiveLow),outputs.ambient(),outputs.matrixShift());
++  }else if(!strcmp(line,"ADC")){
++    Serial.printf("KEPLER ADC %d\n",outputs.ambient());
++  }else if(!strncmp(line,"MXSHIFT ",8)){
++    int shift=0;char extra=0;
++    if(sscanf(line+8,"%d %c",&shift,&extra)==1&&outputs.setMatrixShift(shift))
++      Serial.printf("OK KEPLER MXSHIFT %d\n",shift);
++    else Serial.println("ERR KEPLER MXSHIFT_RANGE");
+   }else if(!strcmp(line,"PAUSE")){
+     paused=true;pauseReceipt=true;
+   }else if(!strcmp(line,"RESUME")){
+--- a/receiver/ble_central/platformio.ini
++++ b/receiver/ble_central/platformio.ini
+@@ -5,6 +5,8 @@
+ platform = espressif32@6.9.0
+ board = esp32dev
+ framework = arduino
++build_flags =
++    -DKEPLER_CDS_ENABLED=1
+ monitor_speed = 115200
+ monitor_dtr = 0
+ monitor_rts = 0
+@@ -13,3 +15,11 @@
+     adafruit/Adafruit GFX Library@1.11.11
+     adafruit/Adafruit IS31FL3731 Library@2.0.2
+     adafruit/Adafruit BusIO@1.16.2
++
++[env:kepler_ble_no_cds]
++extends = env:kepler_ble_central
++build_flags = -DKEPLER_CDS_ENABLED=0
++
++[env:kepler_ble_active_low]
++extends = env:kepler_ble_central
++build_flags = -DKEPLER_CDS_ENABLED=1 -DKEPLER_RGB_ACTIVE_LOW=1
+--- a/receiver/ble_central/tests/central_console.cpp
++++ b/receiver/ble_central/tests/central_console.cpp
+@@ -21,6 +21,7 @@
+     else if(s=="run"){std::cout.flush();bool ok=application.service();std::cout<<"SERVICE "<<ok<<'\n';outputs.service();}
+     else if(s=="close"){application.close(true);paired=false;radio.disconnect();outputs.service();}
+     else if(s.rfind("wait ",0)==0){unsigned n=std::stoul(s.substr(5));while(n--){delay(1);outputs.service();}}
++    else if(s.rfind("adc ",0)==0)mockADC=std::stoul(s.substr(4));
+     else if(s=="badpitch")failTone=true;
+     else if(s=="audio")std::cout<<"AUDIO "<<toneHz<<' '<<dutyReg[4]<<' '<<pinValue[2]<<' '<<outputs.soundAvailable()<<' '<<pitchSets<<'\n';
+     else if(s=="badread")badRgbRead=true;
+--- a/receiver/ble_central/tests/test_central.py
++++ b/receiver/ble_central/tests/test_central.py
+@@ -16,6 +16,7 @@
+         cls.s3 = Path(cls.temp.name)/'s3'
+         cls.rx = Path(cls.temp.name)/'kepler'
+         cls.cds = Path(cls.temp.name)/'kepler-cds'
++        cls.low = Path(cls.temp.name)/'kepler-low'
+         cxx = os.getenv('CXX','c++')
+         fw=ROOT/'firmware/HapticKnobAutoTune'
+         subprocess.run([cxx,'-std=c++17','-O1','-I'+str(ROOT/'tests/stubs'),'-I'+str(fw),
+@@ -26,10 +27,11 @@
+         subprocess.run([*base,THIS/'music_device.cpp','-o',cls.audio_test],check=True)
+         subprocess.run([*base,THIS/'central_console.cpp','-o',cls.rx],check=True)
+         subprocess.run([*base,'-DKEPLER_CDS_ENABLED=1',THIS/'central_console.cpp','-o',cls.cds],check=True)
++        subprocess.run([*base,'-DKEPLER_CDS_ENABLED=1','-DKEPLER_RGB_ACTIVE_LOW=1',THIS/'central_console.cpp','-o',cls.low],check=True)
+     @classmethod
+     def tearDownClass(cls):cls.temp.cleanup()
+ 
+-    def bind(self,cds=False):
++    def bind(self,cds=False,low=False):
+         def launch(path):
+             child=subprocess.Popen([path],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
+             def close():
+@@ -39,7 +41,7 @@
+             self.addCleanup(close)
+             return child
+         self.sender=launch(self.s3)
+-        self.kepler=launch(self.cds if cds else self.rx)
++        self.kepler=launch(self.low if low else self.cds if cds else self.rx)
+         self.requests=[]
+         self.max_notify=0
+         self.max_write=0
+@@ -159,6 +161,34 @@
+         self.assertFalse(any(s.startswith('APP RXACK') for s in self.requests))
+         self.assertIn('APPLASTACK,0,0,-1',self.usb('APP LASTACK'))
+ 
++    def test_shift_and_diagnostics(self):
++        self.bind(cds=True)
++        self.usb('APP PAGE 8');self.usb('APP ACTION 8 6')
++        self.advance(210);self.check_service();self.advance(210);self.check_service()
++        self.assertIn('KEPLER DIAG level=25 pwm=64,64,64 active_low=0 adc=943 mxshift=0',self.device('DIAG'))
++        self.assertIn('KEPLER ADC 943',self.device('ADC'))
++        self.device('adc 3200')
++        self.assertIn('KEPLER ADC 3200',self.device('ADC'))
++        for shift in [-1,-2,2,0]:
++            self.assertIn(f'OK KEPLER MXSHIFT {shift}',self.device(f'MXSHIFT {shift}'))
++            self.advance(1050);self.check_service()
++            src=bytes.fromhex(next(line[7:] for line in self.usb('APP PIXELS') if line.startswith('APPPIX,')))
++            dst=bytearray(72)
++            for y in range(8):
++                for x in range(9):dst[y*9+(x+shift)%9]=src[y*9+x]
++            self.assertIn('PIX '+dst.hex().upper(),self.device('pixels'))
++        self.assertIn('ERR KEPLER MXSHIFT_RANGE',self.device('MXSHIFT 3'))
++        self.assertIn('ERR KEPLER MXSHIFT_RANGE',self.device('MXSHIFT -1 x'))
++
++    def test_active_low_pwm_and_ack(self):
++        self.bind(low=True)
++        self.assertIn('OUT 0 256 256 256 0',self.device('peek'))
++        self.usb('APP PAGE 8');self.usb('APP ACTION 8 6')
++        self.advance(210);self.check_service()
++        self.assertIn('OUT 25 191 191 191 0',self.device('peek'))
++        self.assertTrue(any(s.startswith('APP RXACK 98543 ') for s in self.requests))
++        self.assertIn('KEPLER DIAG level=25 pwm=191,191,191 active_low=1 adc=943 mxshift=0',self.device('DIAG'))
++
+     def test_real_optional_adc_and_missing_matrix(self):
+         self.bind(cds=True)
+         self.assertIn('APP RXSENS 98543 943 1 1',self.requests)
+
+--- a/receiver/exact_output/src/protocol.h
++++ b/receiver/exact_output/src/protocol.h
+@@ -76,42 +76,42 @@
+     char* save=nullptr;
+     const char* prefix=strtok_r(line," ",&save);
+     const char* cmd=strtok_r(nullptr," ",&save);
+-    auto word=[&](){return strtok_r(nullptr," ",&save);};
++    auto nextToken=[&](){return strtok_r(nullptr," ",&save);};
+     uint32_t owner=0,key=0;
+-    if(!prefix||strcmp(prefix,"X")||!cmd||!number(word(),owner)||!owner)return fail("FORMAT");
++    if(!prefix||strcmp(prefix,"X")||!cmd||!number(nextToken(),owner)||!owner)return fail("FORMAT");
+     if(!strcmp(cmd,"OPEN")){
+-      if(word()||(session&&owner!=session))return fail("OWNER");
++      if(nextToken()||(session&&owner!=session))return fail("OWNER");
+       if(!session){stopAudio();revisionSeen=false;}
+       session=owner;touched=now;receipt("OPEN",owner);return true;
+     }
+     if(!session||session!=owner)return fail("OWNER");
+     if(!strcmp(cmd,"CLOSE")||!strcmp(cmd,"PING")){
+-      if(word())return fail("FORMAT");
++      if(nextToken())return fail("FORMAT");
+       if(!strcmp(cmd,"CLOSE"))release();else touched=now;
+       receipt(cmd,owner);return true;
+     }
+-    if(!number(word(),key))return fail("FORMAT");
++    if(!number(nextToken(),key))return fail("FORMAT");
+     if(!strcmp(cmd,"PIX")){
+       uint8_t pixels[Pixels];
+-      if(!decodePixels(word(),pixels)||word())return fail("PIXELS");
++      if(!decodePixels(nextToken(),pixels)||nextToken())return fail("PIXELS");
+       if(!hw.pixels(pixels))return fail("MATRIX_BUS");
+       ownsMatrix=true;touched=now;receipt("PIX",key);return true;
+     }
+     if(!strcmp(cmd,"STOP")){
+-      if(word() || (revisionSeen&&key!=revision&&uint32_t(key-revision)>=0x80000000u))return fail("REVISION");
++      if(nextToken() || (revisionSeen&&key!=revision&&uint32_t(key-revision)>=0x80000000u))return fail("REVISION");
+       stopAudio();revisionSeen=true;revision=key;touched=now;receipt("STOP",key);return true;
+     }
+     if(!revisionSeen||revision!=key)return fail("REVISION");
+     if(!strcmp(cmd,"BEGIN")){
+       uint32_t n=0;
+-      if(!number(word(),n)||word()||n==0||n>Capacity)return fail("COUNT");
++      if(!number(nextToken(),n)||nextToken()||n==0||n>Capacity)return fail("COUNT");
+       if(!hw.readySound())return fail("BUZZER");
+ 
+       staging=true;received=0;expected=n;
+     } else if(!strcmp(cmd,"PART")){
+       uint32_t offset=0;unsigned n=0;Note chunk[Chunk];
+-      if(!staging||!number(word(),offset)||offset!=received)return fail("OFFSET");
+-      while(char* pair=word()){
++      if(!staging||!number(nextToken(),offset)||offset!=received)return fail("OFFSET");
++      while(char* pair=nextToken()){
+         char* separator=strchr(pair,':');uint32_t hz=0,ms=0;
+         if(!separator||n==Chunk||received+n>=expected)return fail("CHUNK");
+         *separator=0;
+@@ -122,7 +122,7 @@
+       memcpy(staged+received,chunk,n*sizeof(Note));received+=n;touched=now;
+       char s[52];snprintf(s,sizeof(s),"XOK PART %lu %lu",(unsigned long)key,(unsigned long)offset);hw.reply(s);return true;
+     } else if(!strcmp(cmd,"PLAY")){
+-      if(word()||!staging||received!=expected)return fail("INCOMPLETE");
++      if(nextToken()||!staging||received!=expected)return fail("INCOMPLETE");
+       memcpy(playing,staged,expected*sizeof(Note));count=expected;index=0;at=now;staging=false;
+       if(!hw.tone(playing[0].hz)){stopAudio();return fail("BUZZER");}
+     } else return fail("COMMAND");

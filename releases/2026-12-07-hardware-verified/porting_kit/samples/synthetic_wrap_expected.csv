@@ -1,0 +1,7 @@
+ms,raw,valid,status,clicks,motion,page,editing,requested_virtual,applied_virtual,timer_running,stopwatch_running,game_phase
+0,3982,1,baseline,0,0,Light,0,75,75,0,0,0
+50,284,1,tracking,1,1,Timer,0,75,75,0,0,0
+100,3868,1,tracking,-1,1,Timer,0,75,75,0,0,0
+150,-1,0,invalid,0,0,Timer,0,75,75,0,0,0
+200,910,1,baseline,0,0,Timer,0,75,75,0,0,0
+250,1308,1,tracking,1,1,Stopwatch,0,75,75,0,0,0
