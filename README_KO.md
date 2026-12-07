@@ -8,6 +8,154 @@ ESP32-S3 · ESP32 · C++ · WebAssembly · MQTT
 
 [![SIL build](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml/badge.svg?branch=main)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml) [![Angle input tests](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml/badge.svg?branch=main)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml)
 
+<!-- ACCESSIBLE_DIAL_README_OVERVIEW_START -->
+## 01. 프로젝트 개요
+
+회전 및 정지(dwell) 중심의 단일 인터페이스에서 조명, 음향, 환경 정보와 사용자 서비스를 제어하는 ESP32 기반 임베디드 시스템이다. 원본 C++ 상태 머신과 바우하우스 UI를 설계하고, 독립 입력 포팅 키트 개발, Sender/Receiver 통합, LCD 및 BLE 디버깅, 오프라인 회귀 검증을 수행하였다.
+
+| 구현 상태 | UI | 가상 입력 시험 | BLE 통합 시험 |
+| --- | --- | --- | --- |
+| **Hardware Implementation: SUCCESS** | 16페이지 / 89메뉴 | 20,000 이벤트 PASS | 9/9 호스트 시험 PASS |
+
+2026-12-07 팀 실물 연동 성공 보고 기준. 기능별 계측 및 능동 햅틱의 물리적 검증은 별도 범위이다.
+
+![원본 White Edition UI 디자인](releases/independent-v2/docs/assets/original-ui-board.png)
+
+## 02. 개발 목적 및 설계 원칙
+
+- 회전 중심의 일관된 조작 체계, 최소한의 화면 전환과 명확한 상태 피드백.
+- 입력 처리, UI 상태, 렌더링, 통신 및 출력 모듈의 책임 분리.
+- 밝기 요청값과 수신기 적용 보고값의 구분 및 연결 장애 대응.
+- 독립 SIL에서 예외 상황을 재현하고 원본 UI와 통합판의 회귀 여부를 검증.
+
+## 03. 주요 기능 및 조작
+
+| 기능 | 구현 내용 |
+| --- | --- |
+| Rotary UI | 회전으로 메뉴 탐색·설정 변경, 상태별 정지 기반 선택 및 확인 |
+| Light | 0–100% 논리 밝기, 1/10/25% 조절 프로파일, 요청/적용 상태 표시 |
+| LCD | White Edition 부팅 화면, 16페이지/89메뉴, 테마 및 상태 안내 |
+| Context | CdS 조도 정보, 환경 추천, 선호도, 감도, 프리셋, Scene/Capsule |
+| Services | Timer, Stopwatch, Focus, Blocks 및 화면 전환 후 서비스 상태 유지 |
+| Feedback | RGB, Matrix 시각 표현, 음향, Quiet, Secret Melody, Sound Sculpture |
+| Communication | BLE 기반 두 보드 연동, 유효 ACK, 세션 관리, USB 진단 |
+| Virtual Lab | C++/WASM 기반 가상 UI, CSV Replay, 가상 ACK, 오류 재현 |
+| Haptic semantics | 논리적 경계·선택·확인·장애 이벤트의 구분; 능동 모터 구동 검증과 별개 |
+
+## 04. 시스템 아키텍처
+
+```mermaid
+flowchart LR
+    A[Rotary input] --> B[Sender ESP32-S3]
+    B --> C[C++ UI state machine]
+    C --> D[LCD rendering]
+    C <-->|BLE request / ACK| E[Receiver ESP32]
+    E --> F[RGB / Matrix / Audio]
+    G[CdS ambient input] --> E
+    H[CSV Replay / WASM] --> I[Offline SIL]
+    I -. Regression .-> C
+```
+
+최종 BLE 경로와 이전 MQTT/Node-RED 개발 경로는 별도로 관리하였다. 가상 실험실은 실제 장치와 독립적으로 동작하며 최신 BLE 펌웨어의 물리 출력을 직접 재현하지 않는다.
+
+## 05. 기술 스택 및 환경
+
+| 구분 | 기술 |
+| --- | --- |
+| Embedded | ESP32-S3 Sender, ESP32 Receiver, Arduino/C++, PlatformIO |
+| UI | 원형 GC9A01A LCD, RGB565, 스냅샷 기반 렌더링, Bauhaus White Edition |
+| Communication | BLE GATT, USB 시리얼; 이전 MQTT/Node-RED 경로 |
+| Web / SIL | C++17, WebAssembly, HTML/CSS, JavaScript, Node.js, CSV |
+| Validation | native C++ 회귀, Python unittest, 픽셀 비교, SHA-256 |
+
+## 06. 통합 및 디버깅 — 2026-12-07
+
+중간 점검 독립 V2를 팀 후속 개발의 참조로 제공하고, 공유된 소프트웨어를 기존 UI 및 수신기 경로와 통합하였다. 다음은 통합 과정에서 수행한 수정 및 검증 결과이다.
+
+| 문제 / 요구 | 개선 내용 | 확인 결과 |
+| --- | --- | --- |
+| LCD 깜빡임·불필요한 갱신 | 이전/현재 RGB565 스트립 비교, 변경 타일 묶음 전송, 동일 프레임 전송 생략 | 260 프레임 픽셀 일치; 동일 프레임 0 타일 전송 |
+| 부팅·화면 복귀 | 최신 스냅샷 보존, 지연 갱신 요청 유지, 오류 복구 및 게임 진입/이탈 처리 | LCD worker 호스트 회귀 PASS |
+| 원본 UI 호환성 | 회전·정지 UX, 원본 메뉴 순서·테마·게임·안내 유지 | 16페이지/89메뉴, 193 렌더러 비교 PASS |
+| 회전 입력 경계 | 각도 래핑, 역방향, 유효하지 않은 입력, 샘플 간격 및 프로파일 변경 처리 | 1,000 양방향 입력 시험 PASS |
+| BLE 연결 및 상태 불일치 | 세션 소유권, 적용 응답 검증, 읽기값 불일치 시 ACK 거부, 연결 손실 처리 | BLE 호스트 통합 시험 9/9 PASS |
+| NOT_READY 및 상태 복구 | 논리 입력 준비 상태, 연결 손실·재동기화, 예외 이벤트 분류 | 가상 상태 및 오류 회귀 PASS; 실물 발생률 미계측 |
+| RGB 출력 차이 | 논리 밝기와 출력 극성 분리, PWM 읽기값과 ACK 일치 검사 | 극성 및 불일치 처리 호스트 시험 PASS |
+| Matrix 열 밀림 | 72픽셀을 보존하는 9열 순환 위치 보정, 출력 진단 | 보정 호스트 시험 PASS; 기판 원인 미확정 |
+| CdS 상태 확인 | 조도 입력 지원, 센서 미연결 대체 환경, 상태 및 ADC 진단 | 선택 ADC·누락 Matrix 시험 PASS |
+| 음향 서비스 충돌 | MUSIC1 복원, Quiet·연결·센서·서비스 상태에 따른 시작/중단, 세션 만료 처리 | 이벤트 순서·시작 조건·만료 시험 PASS |
+| Arduino 컴파일 충돌 | 프로토콜 파서 명명 충돌 13곳 수정 | 사용자 Mac 기록상 양쪽 타깃 빌드 성공 |
+
+**LCD 전송 효율:** 호스트 시험에서 전체 부팅 프레임의 전송 호출을 225회에서 15회로 줄였다(93.3% 감소). 실제 화면 FPS나 전송 지연, 광학적 품질을 측정한 결과는 아니다.
+
+## 07. 검증 결과
+
+| 시험 구분 | 결과 | 검증 범위 |
+| --- | --- | --- |
+| 원본 헤더 보존 | 19/19 일치 | 독립 V2 소스 비교 |
+| 회전 입력 | 1,000회 PASS | 양방향 오프라인 시험 |
+| 가상 회귀 | 20,000건 PASS | 결정적 합성 이벤트 |
+| 메뉴·서비스 | 16페이지/89메뉴; 비-Light 경로 88개 도달 | 상태 머신, 가드·거부 포함 |
+| 렌더링 | 193프레임 PASS | 원본 렌더러 비교 |
+| LCD 버퍼 | 260프레임 PASS | RGB565 픽셀 비교 |
+| WASM 참조 | 103행 일치 (97+6) | 원본 CSV 비교 |
+| BLE | 9/9 PASS | 호스트 Sender/Receiver 소프트웨어 |
+| 타깃 컴파일 | 2/2 성공 | 최종 사용자 Mac 기록 |
+| PWM 보고값 | 101/101 | 12월 5일 Receiver UART 진단 |
+| 반복 명령 | 50/50 | 동일 진단 표본 |
+| 적용 응답 | 158/158 | 동일 진단 시퀀스·Matrix 상태 보고 |
+| 실물 통합 | **성공** | 12월 7일 팀 동작 확인 보고 |
+
+별도 진단 펌웨어와 최종 통합판의 시험 집단은 구분한다. UART 보고값은 실제 광량·전기 파형·음압이 아니며 서로 겹치는 시험 건수를 합산하여 신뢰도 지표로 사용하지 않는다. 실제 RGB·CdS·Matrix·음향의 기능별 계측과 능동 햅틱 시험은 별도 확인이 필요하다.
+
+## 08. 설치 및 실행 — 공개 독립 SIL
+
+macOS/Linux 기준 Git, Bash, Node.js가 필요하다. native 입력 시험에는 C++ 컴파일러가 필요하며 제공된 WASM은 별도 빌드 없이 재생할 수 있다.
+
+```bash
+git clone https://github.com/Dohyunee22/Adaptive-Interface-Engineering.git
+cd Adaptive-Interface-Engineering/releases/independent-v2/sil
+bash test.sh
+node replay.cjs samples/synthetic_wrap_degrees.csv degrees normal
+```
+
+CSV 입력 계약: `ms,angle,valid`. 출력은 논리 증분, UI 페이지, 요청/가상 적용 상태 및 서비스 상태를 나타낸다. 위 명령은 실제 장치 없이 실행하는 소프트웨어 검증이다. [온라인 Virtual Lab](https://accessible-dial-white.netlify.app/)은 기존 배포 주소이며 최신 배포 상태는 별도 확인 대상이다.
+
+## 09. 개발 이력 및 개인 기여
+
+| 단계 | 기여 및 산출물 |
+| --- | --- |
+| 초기 설계 | 프로젝트 구조, 회전 UI/UX, C++ 상태 머신, 원형 화면 디자인, 웹 SIL 설계 및 구현 |
+| 2026-12-05 중간 점검 | Angle Input Porting Kit V2 단독 설계·구현·시험·문서화 및 팀 전달 |
+| 팀 후속 개발 | V2 기반 인터페이스 연동 지원 및 기술 협의 |
+| 2026-12-07 통합 | 기존 UI 복원·유지, 공유 소프트웨어 병합, LCD 안정화, BLE 및 출력 경로 수정, 컴파일 오류 해결 |
+| 최종 검증 | 오프라인 회귀와 로그 정리, 팀 실물 통합 확인 및 시연 |
+
+공개 저장소는 개인 개발 산출물 및 통합 과정에서 수행한 작업의 설명을 중심으로 구성한다. 팀 통합본의 소스 자체가 공개 독립 SIL에 포함된다는 의미는 아니다.
+
+## 10. 구현 의의 및 현재 상태
+
+입력과 UI, 렌더링과 통신의 결합 문제를 분리하고, 재현 가능한 테스트로 변경 전후의 동작을 비교하였다. 원본 UX를 유지하면서 렌더링 효율, 통신 상태 일관성 및 장애 복구를 개선한 것이 핵심 개발 성과이다. 하드웨어 통합 성공은 팀 확인에 근거하며, 물리 계측 및 장치별 정량 평가를 별도로 구분한다.
+
+## 11. 근거 및 라이선스
+
+독립 V2 검증 기록은 [V2 문서](releases/independent-v2/docs/VALIDATION.md)를 참고한다. 통합 결과의 근거는 2026-12-07 보관본의 `DEMO_KR.md`, `DEMO_UI_TEST_RESULTS.txt`, `DEMO_BLE_TEST_RESULTS.txt` 및 사용자 빌드 기록이다. 기존 라이선스와 제3자 고지는 그대로 유지한다.
+
+## 12. 저장소 구조 및 상세 문서
+
+```text
+firmware/                    # 임베디드 소스
+hardware-handover/           # 기존 인수인계 자료
+web/                         # 웹 UI 및 시뮬레이션
+docs/                        # 설계·아키텍처·검증 기록
+tools/                       # 개발 및 시험 도구
+validation/                  # 시험 결과
+releases/independent-v2/     # 독립 V2
+```
+
+[아키텍처](docs/ARCHITECTURE.md) · [알고리즘](docs/ALGORITHMS.md) · [디자인 갤러리](docs/portfolio/DESIGN_GALLERY.md) · [웹 엔지니어링](docs/portfolio/WEB_ENGINEERING.md) · [실물 진단](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [V2 실행 안내](releases/independent-v2/README_KR.md) · [개발 기여](CONTRIBUTIONS.md) · [변경 이력](CHANGELOG.md)
+<!-- ACCESSIBLE_DIAL_README_OVERVIEW_END -->
+
 ## 개요
 
 2026년 임베디드 시스템 실험 프로젝트로 개발한 회전형 인터페이스이다. 하나의 다이얼로 메뉴 탐색, 설정값 변경 및 로컬 애플리케이션을 제어한다. 입력 처리와 출력 상태를 분리하며, 펌웨어의 C++ 모듈을 WebAssembly로 컴파일하여 물리 장치 연결 전 동일한 인터페이스 로직을 검증한다.
@@ -129,29 +277,5 @@ REAL CUBE는 현재 범위에서 제외한다. 접근성은 설계 목표이며 
 
 [담당 업무](CONTRIBUTIONS.md) · [개발 이력](docs/portfolio/DEVELOPMENT_MILESTONES.md) · [하드웨어 인수인계](hardware-handover/START_HERE_KR.md)
 
-<!-- ACCESSIBLE_DIAL_INTEGRATION_HISTORY_START -->
-## 개발 이력 및 기여
-
-- 최초 프로젝트 구상, 바우하우스 UI 및 시스템 아키텍처 설계.
-- 중간 점검 V2 전체 단독 설계·구현·검증.
-- V2를 기반으로 후속 팀 개발에 대한 기술 지원.
-- 소프트웨어 병합, LCD 안정화, BLE 통합 및 디버깅.
-- 하드웨어 구현 및 시스템 통합 성공.
-
-### 엔지니어링 검증
-
-| 검증 항목 | 결과 |
-| --- | --- |
-| 가상 이벤트 회귀 시험 | 20,000건 PASS |
-| 양방향 입력 시험 | 1,000회 PASS |
-| 원본 UI | 16페이지 / 89개 메뉴 |
-| PWM 설정 보고값 | 101/101 |
-| 실물 반복 명령 | 50/50 |
-| 적용 상태 응답 | 158/158 |
-| MCU 타깃 빌드 | 2/2 |
-| 하드웨어 구현 | SUCCESS |
-
-하드웨어 구현 결과는 개발자의 실물 확인을 기준으로 한다.
-<!-- ACCESSIBLE_DIAL_INTEGRATION_HISTORY_END -->
 
 [독립 개발 V2 소스 및 검증 기록](releases/independent-v2/README_KR.md)

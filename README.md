@@ -13,6 +13,154 @@ Rotary-first interaction · Shared firmware logic · Reproducible verification
 
 <!-- PORTFOLIO-OVERVIEW-START -->
 
+<!-- ACCESSIBLE_DIAL_README_OVERVIEW_START -->
+## 01. Project Overview
+
+An ESP32-based embedded system that brings lighting, audio, ambient context and user services into a single turn-and-dwell interface. Development covers the original C++ state machine and Bauhaus UI, an independent angle-input porting kit, Sender/Receiver integration, LCD and BLE debugging, and offline regression verification.
+
+| Implementation | UI coverage | Virtual regression | BLE integration |
+| --- | --- | --- | --- |
+| **Hardware Implementation: SUCCESS** | 16 pages / 89 menus | 20,000 events PASS | 9/9 host tests PASS |
+
+Based on the team's successful physical integration report on December 7, 2026. Instrumented per-feature measurements and active physical haptics are separate verification scopes.
+
+![Original White Edition UI design](releases/independent-v2/docs/assets/original-ui-board.png)
+
+## 02. Objectives & Design Principles
+
+- Consistent rotary-first interaction, minimal screen transitions and clear state feedback.
+- Separation of input processing, UI state, rendering, communication and output responsibilities.
+- Distinction between requested brightness and receiver-reported application, including link-failure handling.
+- Reproducible offline SIL fault scenarios and regression checks against the original UI.
+
+## 03. Key Features & Interaction
+
+| Feature | Implementation |
+| --- | --- |
+| Rotary UI | Turn to navigate and adjust settings; dwell-based selection and confirmation according to UI state |
+| Light | Logical brightness from 0–100%, 1/10/25% adjustment profiles, requested/applied state display |
+| LCD | White Edition boot screen, 16 pages/89 menus, themes and status guidance |
+| Context | CdS ambient input, recommendations, preferences, sensitivity, presets, scenes/capsules |
+| Services | Timer, Stopwatch, Focus, Blocks and persistent service state across screens |
+| Feedback | RGB, Matrix visualization, audio, Quiet, Secret Melody and Sound Sculpture |
+| Communication | Two-board BLE integration, validated ACK, session management and USB diagnostics |
+| Virtual Lab | C++/WASM virtual UI, CSV replay, virtual ACK and fault reproduction |
+| Haptic semantics | Distinct logical boundary, selection, confirmation and fault events; separate from active motor verification |
+
+## 04. System Architecture
+
+```mermaid
+flowchart LR
+    A[Rotary input] --> B[Sender ESP32-S3]
+    B --> C[C++ UI state machine]
+    C --> D[LCD rendering]
+    C <-->|BLE request / ACK| E[Receiver ESP32]
+    E --> F[RGB / Matrix / Audio]
+    G[CdS ambient input] --> E
+    H[CSV Replay / WASM] --> I[Offline SIL]
+    I -. Regression .-> C
+```
+
+The final BLE route and earlier MQTT/Node-RED development route are maintained separately. The virtual lab operates independently of physical devices and does not directly reproduce physical outputs from the latest BLE firmware.
+
+## 05. Technology Stack & Environment
+
+| Layer | Technologies |
+| --- | --- |
+| Embedded | ESP32-S3 Sender, ESP32 Receiver, Arduino/C++, PlatformIO |
+| UI | Round GC9A01A LCD, RGB565, snapshot-based rendering, Bauhaus White Edition |
+| Communication | BLE GATT, USB serial; earlier MQTT/Node-RED route |
+| Web / SIL | C++17, WebAssembly, HTML/CSS, JavaScript, Node.js, CSV |
+| Validation | Native C++ regression tests, Python unittest, pixel comparison, SHA-256 |
+
+## 06. Integration & Debugging — December 7, 2026
+
+The independently developed mid-review V2 kit was supplied as a reference for subsequent team development. Shared software was then integrated with the original UI and receiver path. The following summarizes the integration work and its verification.
+
+| Issue / requirement | Engineering improvement | Evidence |
+| --- | --- | --- |
+| LCD flicker and redundant refreshes | Previous/current RGB565 strip comparison, grouped dirty-tile transfers, duplicate-frame suppression | 260 pixel-matched frames; zero tiles for unchanged frames |
+| Boot and display recovery | Retained latest snapshot, deferred refresh requests, recovery and game entry/exit handling | LCD worker host regression PASS |
+| Original UI compatibility | Preserved turn/dwell UX, original menu ordering, themes, games and guidance | 16 pages/89 menus; 193 renderer comparisons PASS |
+| Rotary input boundaries | Angle wrap, reverse direction, invalid input, sample gaps and profile changes | 1,000 bidirectional input trials PASS |
+| BLE connection and state mismatch | Session ownership, applied-response validation, rejection of ACK on readback mismatch, link-loss handling | 9/9 BLE host integration tests PASS |
+| NOT_READY and state recovery | Logical readiness, link loss/resynchronization and exception-event classification | Virtual state/fault regression PASS; physical occurrence rate not measured |
+| RGB output variation | Separation of logical brightness and output polarity; PWM readback/ACK consistency checks | Polarity and mismatch host tests PASS |
+| Matrix column displacement | Nine-column cyclic alignment preserving all 72 pixels, output diagnostics | Alignment host test PASS; physical board root cause not established |
+| CdS status visibility | Ambient input support, alternative configuration without sensor, state and ADC diagnostics | Optional ADC and missing-matrix tests PASS |
+| Audio service conflicts | Restored MUSIC1, Quiet/link/sensor/service gating, stop and session-expiry handling | Event order, gating and expiry tests PASS |
+| Arduino compilation conflict | Resolved 13 parser identifier collisions | Both target builds succeeded in supplied Mac logs |
+
+**LCD transfer efficiency:** Full boot-frame transfer calls decreased from 225 to 15 in the host test (93.3% fewer calls). This is not a measured improvement in physical FPS, latency or optical quality.
+
+## 07. Verification Results
+
+| Verification | Result | Scope |
+| --- | --- | --- |
+| Original header preservation | 19/19 matched | Independent V2 source comparison |
+| Rotary input | 1,000 PASS | Offline bidirectional trials |
+| Virtual regression | 20,000 PASS | Deterministic synthetic events |
+| Menu/service coverage | 16 pages/89 menus; 88 non-Light routes reached | State machine, including guarded/rejected actions |
+| Rendering | 193 frames PASS | Original renderer comparisons |
+| LCD buffering | 260 frames PASS | RGB565 pixel comparisons |
+| WASM reference | 103 rows matched (97+6) | Original CSV comparisons |
+| BLE | 9/9 PASS | Host Sender/Receiver software |
+| Target compilation | 2/2 succeeded | Final user-supplied Mac records |
+| PWM reported values | 101/101 | December 5 Receiver UART diagnostics |
+| Repeated commands | 50/50 | Same diagnostic sample |
+| Applied responses | 158/158 | Same diagnostic sequence and Matrix status reports |
+| Physical integration | **SUCCESS** | Team-reported operation on December 7 |
+
+Separate diagnostic firmware and final integration builds have distinct test scopes. UART reports are not optical, electrical waveform or sound-pressure measurements; overlapping test groups are not summed into a reliability metric. Instrumented RGB, CdS, Matrix and audio measurements, and active physical haptic testing require separate evidence.
+
+## 08. Installation & Quick Start — Public Independent SIL
+
+Use Git, Bash and Node.js on macOS/Linux. Native input tests require a C++ compiler; the supplied WASM can be replayed without rebuilding it.
+
+```bash
+git clone https://github.com/Dohyunee22/Adaptive-Interface-Engineering.git
+cd Adaptive-Interface-Engineering/releases/independent-v2/sil
+bash test.sh
+node replay.cjs samples/synthetic_wrap_degrees.csv degrees normal
+```
+
+CSV input contract: `ms,angle,valid`. Output describes logical increments, UI pages, requested/virtually applied state and service state. These commands verify software without operating physical devices. The [online Virtual Lab](https://accessible-dial-white.netlify.app/) is the existing deployment address; its current deployment revision requires separate confirmation.
+
+## 09. Development History & Individual Contributions
+
+| Stage | Contribution and deliverables |
+| --- | --- |
+| Initial design | Project architecture, rotary UI/UX, C++ state machine, round display design and web SIL |
+| Mid-review, December 5 | Independently designed, implemented, tested, documented and delivered Angle Input Porting Kit V2 |
+| Subsequent team development | Technical coordination and interface integration support based on V2 |
+| Integration, December 7 | Original UI restoration/preservation, shared software integration, LCD stabilization, BLE/output-path debugging and build-error resolution |
+| Final verification | Offline regression and evidence organization; team physical integration confirmation and demonstration |
+
+The public repository focuses on independently developed deliverables and documentation of individual integration work. This does not imply that the complete team integration source is included in the public independent SIL.
+
+## 10. Engineering Outcomes & Current Status
+
+The development separated input and UI concerns from rendering and communication, then compared behavior before and after changes through reproducible tests. The central outcomes are preserved interaction semantics, more efficient rendering, consistent communication state and improved fault recovery. Successful physical integration is based on the team's report; instrumented and device-specific measurements remain separate.
+
+## 11. Evidence & License
+
+See the [V2 validation documentation](releases/independent-v2/docs/VALIDATION.md). Integration evidence is recorded in the December 7 archived package: `DEMO_KR.md`, `DEMO_UI_TEST_RESULTS.txt`, `DEMO_BLE_TEST_RESULTS.txt` and user-supplied build records. Existing licenses and third-party notices remain unchanged.
+
+## 12. Repository Structure & Documentation
+
+```text
+firmware/                    # Embedded source
+hardware-handover/           # Historical handover materials
+web/                         # Web UI and simulation
+docs/                        # Design, architecture and verification
+tools/                       # Development and test tools
+validation/                  # Validation records
+releases/independent-v2/     # Independent V2
+```
+
+[Architecture](docs/ARCHITECTURE.md) · [Algorithms](docs/ALGORITHMS.md) · [Design gallery](docs/portfolio/DESIGN_GALLERY.md) · [Web engineering](docs/portfolio/WEB_ENGINEERING.md) · [Hardware diagnostics](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [V2 guide](releases/independent-v2/README.md) · [Contributions](CONTRIBUTIONS.md) · [Changelog](CHANGELOG.md)
+<!-- ACCESSIBLE_DIAL_README_OVERVIEW_END -->
+
 ## Engineering Overview
 
 Accessible Dial is a rotary human-machine interface
@@ -236,29 +384,5 @@ Physical optical and acoustic acceptance remains pending.
 
 [Detailed validation](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md)
 
-<!-- ACCESSIBLE_DIAL_INTEGRATION_HISTORY_START -->
-## Development History & Contributions
-
-- Original concept, Bauhaus UI and system architecture.
-- Independent design, implementation and verification of the complete mid-review V2 package.
-- Technical support for subsequent team development based on V2.
-- Software integration, LCD stabilization, BLE integration and debugging.
-- Successful physical hardware implementation and end-to-end integration.
-
-### Engineering Validation
-
-| Verification | Result |
-| --- | --- |
-| Virtual event regression | 20,000 PASS |
-| Bidirectional input trials | 1,000 PASS |
-| Original UI | 16 pages / 89 menus |
-| PWM reported values | 101/101 |
-| Repeated hardware commands | 50/50 |
-| Applied state responses | 158/158 |
-| MCU target builds | 2/2 |
-| Hardware implementation | SUCCESS |
-
-Hardware implementation status is based on the developer's physical verification.
-<!-- ACCESSIBLE_DIAL_INTEGRATION_HISTORY_END -->
 
 [Independent V2 source and validation](releases/independent-v2/README.md)
