@@ -1,0 +1,16 @@
+name: Offline SIL validation
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  offline-sil:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check package integrity
+        run: sha256sum -c SHA256SUMS
+      - name: Verify offline C++ and WASM model
+        run: bash sil/test.sh

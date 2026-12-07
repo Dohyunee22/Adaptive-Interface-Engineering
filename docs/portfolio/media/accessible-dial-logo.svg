@@ -1,0 +1,12 @@
+<svg viewBox="-14 -12 498 169" aria-label="Accessible Dial White Edition" role="img" xmlns="http://www.w3.org/2000/svg">
+ <rect x="-14" y="-12" width="498" height="169" rx="8" fill="#f3f0e7"/>
+ <circle cx="65" cy="72" r="42" stroke="#254BA3" stroke-width="15" fill="none"/>
+ <circle cx="65" cy="72" r="18" fill="#E2A719"/>
+ <rect x="65" y="22" width="64" height="15" fill="#C93424"/>
+ <line x1="178" y1="8" x2="178" y2="135" stroke="#222222" stroke-width="1.2"/>
+ <g font-family="Arial,sans-serif" fill="#171717">
+ <text x="211" y="48" font-size="44" font-weight="700" letter-spacing="-.8">Accessible</text>
+ <text x="211" y="91" font-size="44" font-weight="700" letter-spacing="-.8">Dial</text>
+ <text x="212" y="120" font-size="10" letter-spacing="2">WHITE EDITION</text>
+ </g>
+ </svg>

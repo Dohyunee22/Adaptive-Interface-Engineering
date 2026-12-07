@@ -1,0 +1,2 @@
+#pragma once
+namespace std {inline int abs(int a){return a<0?-a:a;} inline double abs(double a){return a<0?-a:a;} inline bool isfinite(double a){return __builtin_isfinite(a);}}
