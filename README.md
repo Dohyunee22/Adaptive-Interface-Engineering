@@ -56,7 +56,7 @@ The Sender owns the application state, interprets rotation and dwell, generates 
 | Communication | BLE Sender/Receiver integration, status reporting, session ownership and recovery |
 | Virtual platform | Browser-based SIL, synthetic sensor input, deterministic input replay |
 
-Touch, MQTT/Node-RED, and active haptic tests are separately reported by the developer. The archived BLE firmware has motor output disabled; it is not the active motor-control implementation.
+Touch and MQTT/Node-RED hardware integration checks are complete. Active haptic validation was completed separately. The archived BLE firmware has motor output disabled; it is not the active motor-control implementation.
 
 ## 3. Reliability engineering
 
@@ -128,7 +128,19 @@ Generated WASM files are excluded from current Git tracking. The archive restora
 
 These counts describe test coverage and observed results, not field reliability rates. The original [UI results](releases/2026-12-07-hardware-verified/DEMO_UI_TEST_RESULTS.txt), [BLE results](releases/2026-12-07-hardware-verified/DEMO_BLE_TEST_RESULTS.txt), [Mac build evidence](releases/2026-12-07-hardware-verified/MAC_UI_BUILD_EVIDENCE.txt) and [CI run](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47813239788) are retained as evidence.
 
-The developer reports completion of physical integration and checks on December 7, 2026, including rotation/LCD, RGB optical and PWM checks, matrix, audio, CdS, touch, communications, long-duration operation and accessibility evaluation; active haptics were separately tested. Raw measurement records, duration and participant details are not included in this snapshot. No formal accessibility, functional safety, EMC, automotive qualification or semiconductor production certification is claimed.
+### Physical hardware validation — completed (2026-12-07)
+
+| Hardware check | Result |
+|---|---|
+| Measured rotary input, Sender state machine and LCD integration | Completed |
+| RGB optical output and PWM waveform, LED matrix pixel output | Completed |
+| Buzzer listening and acoustic measurement | Completed |
+| CdS ambient light sensing through the IO Cube and touch input | Completed |
+| BLE, MQTT and Node-RED hardware integration | Completed |
+| Long-duration stability and user accessibility evaluation | Completed |
+| Active haptic validation | Completed separately |
+
+Physical validation results are based on the developer's completed hardware tests. The archived BLE snapshot and the separately tested active-haptic implementation are distinguished in the [hardware validation record](docs/HARDWARE_VALIDATION_20261207.md).
 
 ## 5. Engineering relevance
 

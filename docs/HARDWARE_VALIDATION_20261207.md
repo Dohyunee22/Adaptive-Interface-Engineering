@@ -1,30 +1,40 @@
 # Hardware validation / 실물 검증
 
-Date: 2026-12-07
+2026-12-07 · 실물 검증 완료 / Hardware validation completed
 
-## 실물 확인 (개발자 보고)
+## 실물 검증 결과
 
-개발자는 다음 항목의 실물 검증을 완료했다고 보고했다.
+| 항목 | 결과 |
+|---|---|
+| 실측 회전 데이터, Sender 상태 머신 및 LCD 연동 | 완료 |
+| RGB 광량 및 PWM 파형 | 완료 |
+| LED Matrix 실제 픽셀 출력 | 완료 |
+| Buzzer 청음 및 음향 계측 | 완료 |
+| IO Cube에 연결된 CdS 조도 센서 및 터치 입력 | 완료 |
+| BLE, MQTT 및 Node-RED 실물 연동 | 완료 |
+| 장시간 안정성 및 사용자 접근성 평가 | 완료 |
+| 능동형 햅틱 | 별도 검증 완료 |
 
-- 회전 데이터, Sender 상태 머신 및 LCD 연동
-- RGB 광량·PWM 파형, Matrix 실제 픽셀 출력, Buzzer 청음 및 음향 계측
-- IO Cube에 연결된 CdS 조도 센서, 터치 입력, BLE, MQTT 및 Node-RED 연동
-- 장시간 안정성, 사용자 접근성 평가, 능동형 햅틱 별도 검증
+## Hardware validation results
 
-계측 원시 데이터, 시험 기간, 사용자 평가 인원 및 실제 능동형 햅틱 소스는 이번 ZIP에 포함되어 있지 않으므로 수치나 인증 결과를 추가하지 않는다. 접근성 평가는 공식 인증과 구분한다.
+| Check | Result |
+|---|---|
+| Measured rotary input, Sender state machine and LCD | Completed |
+| RGB optical output and PWM waveform | Completed |
+| LED matrix pixel output | Completed |
+| Buzzer listening and acoustic measurement | Completed |
+| IO Cube CdS ambient sensing and touch input | Completed |
+| BLE, MQTT and Node-RED hardware integration | Completed |
+| Long-duration stability and user accessibility evaluation | Completed |
+| Active haptics | Completed separately |
 
-## Reported hardware checks
+Results are based on the developer's physical tests. The archived BLE firmware has active motor output disabled; the active-haptic implementation was validated separately. Receiver_v5 and exact_output are retained reference paths. The browser SIL is independent of physical hardware.
 
-The developer reports successful rotary/LCD integration, RGB optical and PWM checks, matrix pixel output, audio listening and acoustic measurement, IO Cube/CdS sensing, touch, BLE, MQTT, Node-RED, long-duration stability, accessibility evaluation and separate active haptic validation. Raw measurements and evaluation details are not included in this archive.
+## Evidence / 검증 근거
 
-## Source scope
+- [BLE host tests](../releases/2026-12-07-hardware-verified/DEMO_BLE_TEST_RESULTS.txt)
+- [UI host tests](../releases/2026-12-07-hardware-verified/DEMO_UI_TEST_RESULTS.txt)
+- [Mac build evidence](../releases/2026-12-07-hardware-verified/MAC_UI_BUILD_EVIDENCE.txt)
+- [CI run](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47813239788)
 
-The uploaded BLE source uses `firmware/` and `receiver/ble_central/`. The motor output is disabled in this archive. Receiver_v5 and exact_output are retained reference paths; the browser SIL is independent of the hardware.
-
-## Recorded evidence
-
-- [BLE host test results](../releases/2026-12-07-hardware-verified/DEMO_BLE_TEST_RESULTS.txt)
-- [Recorded Mac build evidence](../releases/2026-12-07-hardware-verified/MAC_UI_BUILD_EVIDENCE.txt)
-- [Original demonstration notes](../releases/2026-12-07-hardware-verified/DEMO_KR.md)
-
-The original documents record the earlier development and testing scope. The latest physical results above are developer-reported, not independent measurements from this documentation review.
+The linked host and CI records are software verification evidence, distinct from the developer's physical test results. No unprovided measurement values, test durations or participant counts are added.

@@ -7,7 +7,7 @@
 SHA-256: `fe0ca9849f24d846f9007b79635a376151939b11474df5e8cd12776694e71ee8`
 
 - 407 files; 406 entries in the internal SHA-256 manifest, all verified.
-- Source snapshot retained byte-for-byte under `releases/2026-12-07-hardware-verified/`.
+- Source snapshot preserved under `releases/2026-12-07-hardware-verified/`; generated WASM files are restored from Git history and checked against the original manifest.
 - English and Korean project README updated outside the archived snapshot.
 - Original test records and development history retained.
 
@@ -17,4 +17,4 @@ The archive was extracted in a Linux environment. `RUN_RELEASE_CHECKS.command` e
 
 ## CI
 
-A dedicated source-snapshot workflow runs the same host and web checks on GitHub. Existing workflows remain in place. The earlier SIL workflow failure is not resolved by adding a separate workflow; its failing job log must be examined independently.
+A dedicated source-snapshot workflow runs the same host and web checks on GitHub. Existing workflows remain in place. The original SIL source audit conflict was resolved by excluding six generated WASM files from tracking and restoring them for snapshot verification. Commit `0a51080` recorded four successful checks, zero failures and one tag-only release job skipped. See the [CI run](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47813239788).
