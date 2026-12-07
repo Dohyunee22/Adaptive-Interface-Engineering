@@ -202,3 +202,31 @@ bash RUN_RELEASE_CHECKS.command
 ```
 
 For web-only verification, see [SIL build instructions](releases/2026-12-07-hardware-verified/original_web/README.md). The hosted demo is independent of physical hardware and is not automatically redeployed by README changes. See [hardware validation](docs/HARDWARE_VALIDATION_20261207.md), [release notes](docs/RELEASE_NOTES_20261207.md), and [contributions](CONTRIBUTIONS.md) for scope and attribution.
+
+<!-- ACCESSIBLE_DIAL_INTEGRATION_HISTORY_START -->
+## Development History & Contributions
+
+As of December 7, 2026, the existing Accessible Dial rotary-first UI and C++ state machine were integrated with a teammate's haptic share package, followed by LCD and BLE demonstration debugging.
+
+| Stage | Deliverable | Contribution and scope |
+| --- | --- | --- |
+| Mid-review | `AccessibleDial_Angle_Input_Porting_Kit_V2` (2026-12-05) | My contribution: input adapter preserving existing angle sensing, CSV replay, WASM/SIL verification, and handover documentation |
+| Teammate handover | `haptic25.zip` (HAPTIC ONE — TEAM SHARE) | Teammate: shared angle input, LCD, USB/BLE and reference haptic model. Original active motor-control implementation not included |
+| Software merge | Accessible Dial / LCD Stability V2 | My contribution: restoration and preservation of the original 16 pages and 89 menus, LCD buffering and display recovery, regression verification |
+| Integration and debugging | `AccessibleDial_Team_Handover_BLE_20261207` | My contribution: Sender/Receiver BLE integration, matrix coordinate correction feature, audio and ambient-state handling, correction of 13 Arduino `word()` identifier conflicts, and team handover |
+
+### Verification Evidence by Version
+
+| Verification | Recorded result |
+| --- | --- |
+| Mid-review V2 | 19 archived source files matched; WASM hash matched; 1,000 bidirectional input trials and 20,000 virtual events passed |
+| December 7 BLE integration | 193 original renderer frame comparisons; 260 buffered RGB565 frames; 16 pages and 89 menus; 9/9 host BLE tests passed |
+| Target builds | Sender ESP32-S3 and Receiver ESP32 compiled successfully (2/2), according to the user's Mac logs |
+| Physical integration | Per-feature physical integration and long-duration hardware verification are not established by the supplied packages |
+
+The angle-input Porting Kit V2 and LCD Stability V2 are distinct deliverables. Individual test counts may overlap and are not summed. Evidence: package `README_KR.md`, `HANDOVER_KR.md`, `TEST_RESULTS.txt`, and integrated `DEMO_KR.md`, `DEMO_UI_TEST_RESULTS.txt`, `DEMO_BLE_TEST_RESULTS.txt`, `TEAM_DEMO_START_KR.md`.
+
+### Haptic Integration Scope and Source Ownership
+
+The teammate's `haptic25` reference haptic interface was used for software integration. The shared package does not include active motor control, FOC, or calibration. `HapticEngine.h` and `MotorController.hpp` remain byte-identical to the shared package in the latest BLE integration. Physical active haptic integration and safety remain unverified. Publication or redistribution of teammate-provided source requires the rights holder's consent; existing contributions and licenses are preserved.
+<!-- ACCESSIBLE_DIAL_INTEGRATION_HISTORY_END -->

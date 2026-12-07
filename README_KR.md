@@ -202,3 +202,31 @@ bash RUN_RELEASE_CHECKS.command
 ```
 
 웹 단독 시험은 [SIL 빌드 설명](releases/2026-12-07-hardware-verified/original_web/README.md)을 참고한다. 공개 웹 시뮬레이션은 실물과 독립적이며 README 수정으로 자동 재배포되지 않는다. 검증 범위와 기여 내역은 [실물 검증](docs/HARDWARE_VALIDATION_20261207.md), [릴리스 기록](docs/RELEASE_NOTES_20261207.md), [개발 기여](CONTRIBUTIONS.md)에 기록한다.
+
+<!-- ACCESSIBLE_DIAL_INTEGRATION_HISTORY_START -->
+## 개발 이력 및 기여 범위
+
+기준일: 2026-12-07. 기존 Accessible Dial의 회전 중심 UI와 C++ 상태 머신을 기반으로, 조원이 제공한 햅틱 공유판을 통합하고 LCD 및 BLE 시연 경로를 디버깅하였다.
+
+| 단계 | 산출물 | 기여 및 범위 |
+| --- | --- | --- |
+| 중간 점검 | `AccessibleDial_Angle_Input_Porting_Kit_V2` (2026-12-05) | 본인: 기존 각도 인식 코드를 보존하는 입력 어댑터, CSV Replay, WASM/SIL 검증 및 인수인계 문서 작성·전달 |
+| 조원 인수인계 | `haptic25.zip` (HAPTIC ONE — TEAM SHARE) | 조원: 각도 입력·LCD·USB/BLE 및 햅틱 참조 모델을 포함한 공유판 제공. 실제 모터 제어 원본은 미포함 |
+| 소프트웨어 병합 | Accessible Dial / LCD Stability V2 | 본인: 원본 16페이지·89메뉴 복원 및 유지, LCD 버퍼링·화면 복귀 처리, 회귀 검증 |
+| 통합 디버깅 | `AccessibleDial_Team_Handover_BLE_20261207` | 본인: Sender/Receiver BLE 경로 통합, Matrix 좌표 보정 기능, 음향 경로·조도 상태 처리, Arduino `word()` 식별자 충돌 13곳 수정 및 팀 전달 |
+
+### 검증 증거 (버전별 구분)
+
+| 검증 | 기록 |
+| --- | --- |
+| 중간 점검 V2 | 보관 소스 19개 일치, WASM 해시 일치, 양방향 입력 1,000회 및 가상 이벤트 20,000건 PASS |
+| 12월 7일 BLE 통합판 | 원본 렌더러 193프레임, RGB565 버퍼 260프레임, 16페이지·89메뉴, 호스트 BLE 9/9 PASS |
+| 타깃 빌드 | 사용자 Mac 로그 기준 Sender ESP32-S3 및 Receiver ESP32 컴파일 성공 (2/2) |
+| 실물 통합 | 제공된 패키지만으로 기능별 실물 통합 및 장시간 시험 완료를 확인할 수 없음 |
+
+V2 포팅 키트와 LCD Stability V2는 서로 다른 산출물이다. 위 수치는 중복 가능성이 있는 개별 시험이며 합산하지 않는다. 상세 근거: 각 ZIP의 `README_KR.md`, `HANDOVER_KR.md`, `TEST_RESULTS.txt`, 통합판의 `DEMO_KR.md`, `DEMO_UI_TEST_RESULTS.txt`, `DEMO_BLE_TEST_RESULTS.txt`, `TEAM_DEMO_START_KR.md`.
+
+### 햅틱 통합 범위 및 소스 권리
+
+조원 제공 `haptic25`의 참조 햅틱 인터페이스를 소프트웨어 통합에 사용했다. 제공본에는 실제 모터 구동·FOC·캘리브레이션이 없으며, `HapticEngine.h` 및 `MotorController.hpp`는 최신 BLE 통합판에서도 원본과 바이트 단위로 동일하다. 능동 햅틱의 실물 통합 및 안전성은 미검증이다. 조원 제공 소스의 공개·재배포는 권리자의 동의를 전제로 하며, 기존 기여와 라이선스를 유지한다.
+<!-- ACCESSIBLE_DIAL_INTEGRATION_HISTORY_END -->
