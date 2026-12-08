@@ -131,9 +131,12 @@ flowchart LR
 
 필요 환경: Git, Bash, Node.js, C++ 컴파일러(macOS/Linux).
 
+WASM 빌드에는 WebAssembly 대상 Clang/LLD가 필요하다. 시험 전에 `bash build.sh`로 WASM 파일을 생성한다.
+
 ```bash
 git clone https://github.com/Dohyunee22/Adaptive-Interface-Engineering.git
 cd Adaptive-Interface-Engineering/releases/independent-v2/sil
+bash build.sh
 bash test.sh
 node replay.cjs samples/synthetic_wrap_degrees.csv degrees normal
 ```

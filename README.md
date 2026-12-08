@@ -134,11 +134,14 @@ C++17, WebAssembly, HTML/CSS, JavaScript, Node.js and Python unittest are used f
 
 ## Run the public SIL
 
-Requirements: Git, Bash, Node.js and a C++ compiler (macOS/Linux).
+Requirements: Git, Bash, Node.js, a host C++ compiler, and Clang/LLD with WebAssembly support.
+
+The WASM binary is generated locally using `bash build.sh` before running the tests.
 
 ```bash
 git clone https://github.com/Dohyunee22/Adaptive-Interface-Engineering.git
 cd Adaptive-Interface-Engineering/releases/independent-v2/sil
+bash build.sh
 bash test.sh
 node replay.cjs samples/synthetic_wrap_degrees.csv degrees normal
 ```

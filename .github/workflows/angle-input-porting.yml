@@ -1,7 +1,7 @@
 name: Angle input porting regression
 on:
   push:
-    branches: [main]
+    branches: [main, portfolio-clean-20261207-220617]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -24,3 +24,8 @@ jobs:
           sudo apt-get install -y clang lld g++
       - name: Build and verify angle replay
         run: bash tools/angle-input-porting/test.sh
+      - name: Build and test public V2
+        working-directory: releases/independent-v2/sil
+        run: |
+          bash build.sh
+          bash test.sh

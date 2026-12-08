@@ -94,3 +94,6 @@ __pycache__/
 
 # Generated SIL and replay outputs
 /tools/angle-input-porting/.build/
+
+# V2 generated WebAssembly output
+/releases/independent-v2/sil/simulation/angle_replay.wasm
