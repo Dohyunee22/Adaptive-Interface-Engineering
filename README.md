@@ -32,7 +32,7 @@ My work included the original UI and C++ state machine, Angle Input Porting Kit 
 
 ### 1. LCD refresh
 
-The original full boot frame required 225 transfer calls. Repeated refreshes also caused unnecessary display traffic. I retained the original renderer and compared the previous and current RGB565 strips in 16×16 tiles. Adjacent changed tiles are grouped into transfers; unchanged frames are skipped. The display worker retains the latest snapshot for recovery after a deferred update.
+The original full boot frame required 225 transfer calls. Repeated refreshes also caused unnecessary display traffic. I retained the original renderer and compared the previous and current RGB565 strips in 16×16 tiles. Adjacent changed tiles are grouped into transfers; unchanged frames are skipped. The display worker retains the latest snapshot for recovery after a deferred update. Keeping the existing renderer avoids changing the UI while reducing display transfers.
 
 | Host test | Result |
 | --- | --- |
@@ -45,7 +45,7 @@ The transfer count measures calls in the host test, not physical FPS or latency.
 
 ### 2. BLE state synchronization
 
-A brightness request and an applied output are different states. I separated the requested value from the Receiver-reported value and retained session checks. A PWM readback mismatch must not generate a successful ACK. Connection loss and session expiry are handled separately from normal responses.
+A brightness request and an applied output are different states. I separated the requested value from the Receiver-reported value and retained session checks. A PWM readback mismatch must not generate a successful ACK. This prevents the UI from treating a request as applied when the Receiver reports a different value. Connection loss and session expiry are handled separately from normal responses.
 
 | Test | Result |
 | --- | --- |
@@ -68,7 +68,7 @@ Angle wraparound, reverse rotation and missing samples can cause unintended menu
 | Original UI | 16 pages, 89 menu labels |
 | WASM reference CSV | 103 rows matched (97 + 6) |
 
-CSV replay permits repeatable inspection of state transitions without a physical device.
+The same C++ state logic is used for WASM replay so that input traces can be checked without maintaining a second UI state machine. CSV replay also makes failing input sequences repeatable without a physical device.
 
 ### Other integration fixes (2026-12-07)
 
@@ -105,7 +105,7 @@ flowchart LR
     I -. Regression .-> C
 ```
 
-The earlier MQTT/Node-RED route and the final BLE route are separate. The virtual lab does not reproduce the final physical output.
+The earlier MQTT/Node-RED route and the final BLE route are separate. The virtual lab tests logical state and does not reproduce the final physical output.
 
 ## Software and dependencies
 
@@ -155,7 +155,7 @@ CSV columns: `ms,angle,valid`. The output records input increments, UI page, req
 
 The supplied ESP32-S3 build log records RAM 80,340/327,680 B (24.5%) and flash 1,059,569/1,966,080 B (53.9%). Hardware integration was reported successful by the developer on December 7. Host/SIL tests, diagnostic UART records and physical operation reports are separate. Active motor/FOC testing is outside the final demo package; optical, electrical and acoustic measurements are not established by these records.
 
-The December 7 supplied integration package contains `DEMO_KR.md`, `DEMO_UI_TEST_RESULTS.txt`, `DEMO_BLE_TEST_RESULTS.txt` and `MAC_UI_BUILD_EVIDENCE.txt`. An earlier integration ZIP is stored in the private archive. Public V2 tests and source are provided separately. Test counts from overlapping scopes are not added together.
+The December 7 supplied integration package contains `DEMO_KR.md`, `DEMO_UI_TEST_RESULTS.txt`, `DEMO_BLE_TEST_RESULTS.txt` and `MAC_UI_BUILD_EVIDENCE.txt`. An earlier integration ZIP is stored in the private archive. Public V2 tests and source are provided separately. Test counts from overlapping scopes are not added together. The matrix displacement cause and instrumented device performance remain open verification items.
 
 ## Repository and documentation
 
