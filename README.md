@@ -179,54 +179,54 @@ Existing licenses, source credits and third-party notices apply unchanged.
 
 ## Engineering competencies and industrial applications
 
-### Industrial applications
+The project is an embedded HMI prototype. The comparisons below relate its implemented software and verification methods to industrial engineering tasks, rather than claiming experience with production equipment or vehicles.
 
-| Industry | Transferable engineering experience | Related roles |
+### Semiconductor IT — equipment control and validation
+
+ASML's software engineering descriptions include machine control, sensor-related software, integration and target/unit testing. In this project, the corresponding engineering problem was maintaining valid control state when sensor input or device communication became unreliable.
+
+- **Implementation:** [`AngleInput::update()`](releases/independent-v2/sil/include/angle_input.h) and [`AnglePort::Adapter::sample()`](releases/independent-v2/sil/include/angle_port.h) validate 12-bit input (0–4095), reject invalid samples, and reset tracking after gaps exceeding 100 ms or changes in mode, profile or direction. [`DialLogic`](releases/independent-v2/sil/include/dial_logic.h) handles circular wraparound, rejects ambiguous 180-degree steps and accumulates fractional increments.
+- **Verification:** [`test_adapter.cpp`](releases/independent-v2/sil/tests/test_adapter.cpp) covers positive and negative wraparound, invalid samples, 101 ms gaps, half-turn ambiguity, profile transitions and unsigned clock rollover. The recorded suite passed 1,000 bidirectional trials.
+- **Application:** Similar separation of sensor acquisition, validated logical input and state transitions can support equipment operator panels, command sequencing and diagnostic tooling. This is evidence of embedded control-software methods, not semiconductor process expertise, precision stage control, or equipment qualification.
+
+### Mobile IT — embedded firmware and connected-device validation
+
+Apple's firmware-validation role describes low-level hardware interfaces, wireless connectivity and integration troubleshooting. The project addresses similar categories of engineering problems in a two-MCU prototype.
+
+- **Communication:** The December 7 integration separates requested brightness from receiver-reported application. The archived nine-case BLE host suite tests PWM polarity and readback mismatch, optional sensor/Matrix paths, session expiry and audio gating. A mismatched PWM readback must not produce a successful ACK.
+- **Display:** Grouping adjacent changed 16×16 RGB565 tiles reduced full boot-frame host transfer calls from 225 to 15 (93.3% fewer). All 260 buffered frames matched a fresh reference; unchanged frames transmitted zero tiles. A separate original-renderer comparison recorded 193 passes.
+- **Application:** Resource-aware display updates, peripheral integration, communication-state validation and automated fault reproduction are relevant to embedded connected devices and wearable interfaces. These results are not Bluetooth stack development, RF characterization, measured display latency, or mobile OS application development.
+
+### Automotive IT — HMI and software-in-the-loop validation
+
+Bosch's automotive SiL/HiL role describes C++, integration, troubleshooting and simulation tooling for embedded systems including multimedia and HMI.
+
+- **Implementation:** [`white_ui_core.h`](releases/independent-v2/sil/simulation/include/white_ui_core.h) separates UI state from angle input; [`white_ui_view.h`](releases/independent-v2/sil/simulation/include/white_ui_view.h) represents the view. [`replay_bridge.cpp`](releases/independent-v2/sil/simulation/replay_bridge.cpp) and [`replay.cjs`](releases/independent-v2/sil/replay.cjs) expose logical input and UI state through WASM and CSV replay.
+- **Verification:** [`test_replay.cjs`](releases/independent-v2/sil/tests/test_replay.cjs) checks CSV validation, menu transitions, dwell, sample-loss recovery and virtual ACK. The V2 suite records 100 boundary sequences, 20,000 seeded virtual events, 16 pages/89 labels, and 88 non-Light routes including guarded or rejected actions. Two sample CSV outputs match expected files (97 + 6 rows in the integration comparison).
+- **Application:** Reusing control logic in a virtual test harness permits regression of UI state transitions and communication fault handling before target deployment. The project does not implement CAN, AUTOSAR, production ECU validation, formal HIL or ISO 26262 compliance.
+
+### Evidence and reproducibility
+
+| Engineering activity | Evidence / reproducibility | Scope |
 | --- | --- | --- |
-| Semiconductor IT | MCU control, sensor interfaces, state machines, output-state verification, fault recovery | Equipment control software, equipment automation, system integration and validation |
-| Mobile IT | BLE GATT, embedded UI, RGB565 rendering, resource-aware firmware | Embedded software, IoT devices and wearable systems |
-| Automotive IT | Rotary HMI, input validation, state synchronization, communication fault handling and SIL | Automotive HMI, infotainment software and system validation |
-| Computer systems | Modular C++, WebAssembly, memory management and firmware architecture | System software and embedded firmware |
-| Communication and networking | BLE, MQTT, ACK validation and session management | IoT communication and interface validation |
-| Control and signal processing | Angle sampling, input filtering, logical increments and PWM control | Sensor interfaces and control software |
-| Research and development | Regression testing, deterministic replay, CI and reproducible builds | R&D, software verification and test automation |
+| Input and state logic | [Native test](releases/independent-v2/sil/tests/test_adapter.cpp), [replay test](releases/independent-v2/sil/tests/test_replay.cjs), [test runner](releases/independent-v2/sil/test.sh) | Public V2 software tests |
+| Source-built simulation | [Build script](releases/independent-v2/sil/build.sh), [V2 validation](releases/independent-v2/docs/VALIDATION.md) | Public source and reference output comparison |
+| Automated verification | [Angle CI](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47955630609), [SIL and browser CI](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47955630639) | Both passed at `b8d8eec` on 2026-12-08 |
+| LCD optimization and BLE integration | `DEMO_UI_TEST_RESULTS.txt`, `DEMO_BLE_TEST_RESULTS.txt` | Archived December 7 host evidence; not all integration source is public |
+| Embedded target resources | `MAC_UI_BUILD_EVIDENCE.txt`: ESP32-S3 RAM 80,340/327,680 B (24.5%); flash 1,059,569/1,966,080 B (53.9%) | Supplied build record; not runtime worst-case resource measurement |
 
-### Engineering competency evidence
+Reproduce the public V2 tests using the build and test commands in [Run the public SIL](#run-the-public-sil). See [architecture](docs/ARCHITECTURE.md), [algorithms](docs/ALGORITHMS.md) and the [validation record](validation/VALIDATION.md). The integration log results are separate from public V2 CI; overlapping test counts are not added. Hardware operation was reported successful on December 7; instrumented reliability and active motor/FOC remain outside the verified scope.
 
-| Competency | Recorded evidence |
-| --- | --- |
-| Rendering optimization | 225 to 15 LCD transfer calls in host testing |
-| Rendering correctness | 260/260 RGB565 frame comparisons matched |
-| Input processing | 1,000 bidirectional input trials |
-| Software verification | 20,000 deterministic virtual events |
-| Communication integration | 9/9 BLE host tests passed |
-| Embedded development | ESP32-S3 and ESP32 target build records |
-| Test automation | Two GitHub Actions workflows passed at b8d8eec |
-| Software portability | C++ logic and WebAssembly replay |
-| System architecture | Separation of input, state, rendering, communication and output |
-| Configuration management | Git, release management and SHA-256 verification |
+The same development methods also apply to system firmware, communication-interface testing, sensor data processing and R&D test automation. Further study could focus on industrial protocols, timing measurements, target fault injection and HIL; these are proposed extensions, not completed work.
 
-### Application scope
+### Industry references
 
-These competencies are transferable to industrial
-embedded systems, equipment software, automotive
-interfaces and connected devices.
+Career-field taxonomy and employer role descriptions consulted on 2026-12-08. The roles are examples of engineering requirements, not claims of eligibility, affiliation or endorsement.
 
-The project does not claim semiconductor fabrication
-experience, automotive functional-safety certification,
-production vehicle deployment or native mobile application
-development.
-
-Potential extensions include industrial communication,
-equipment diagnostics and hardware-in-the-loop validation.
-
-References:
-[Architecture](docs/ARCHITECTURE.md) ·
-[Algorithms](docs/ALGORITHMS.md) ·
-[V2 verification](releases/independent-v2/docs/VALIDATION.md)
-
-Industry classification reference:
-[Ajou University — Electrical and Computer Engineering career fields](https://www.ajou.ac.kr/ece/introduction/career.do).
+- [Ajou University — ECE career fields](https://www.ajou.ac.kr/ece/introduction/career.do)
+- [ASML — Computer science and software engineering](https://www.asml.com/en/careers/technical-fields/computer-science-jobs-software-engineering) · [Embedded Software Engineer](https://www.asml.com/en/careers/find-your-job/embedded-software-engineer-j00352651)
+- [Apple — Firmware Validation Engineer](https://jobs.apple.com/en-us/details/200644917-3401/firmware-validation-engineer)
+- [Bosch — Automotive SiL/HiL Embedded C++ Engineer](https://jobs.smartrecruiters.com/BoschGroup/744000154641689--epm-sil-hil-embedded-engineer-c-joining-bonus-)
 
 <!-- INDUSTRIAL_APPLICATIONS_END -->
 

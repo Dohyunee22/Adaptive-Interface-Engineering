@@ -174,54 +174,54 @@ releases/independent-v2/  독립 V2
 
 ## 공학적 역량 및 산업 분야 적용
 
-### 산업별 적용 가능성
+본 프로젝트는 회전형 임베디드 HMI 프로토타입이다. 산업 현장의 직무 요구 역량을 실제 구현 코드 및 검증 방법과 비교하며, 양산 장비나 차량 개발 경험과 구분한다.
 
-| 산업 분야 | 연계 개발 역량 | 관련 직무 |
+### 반도체 IT — 장비 제어 SW 및 검증
+
+ASML의 공식 소프트웨어 직무 설명은 장비 제어, 센서 관련 소프트웨어, 시스템 통합, 단위 시험 및 타깃 시험을 다룬다. 본 프로젝트에서는 센서 입력이나 장치 통신이 불안정할 때 제어 상태의 일관성을 유지하는 문제를 해결했다.
+
+- **구현:** [`AngleInput::update()`](releases/independent-v2/sil/include/angle_input.h)와 [`AnglePort::Adapter::sample()`](releases/independent-v2/sil/include/angle_port.h)는 12비트 입력 범위(0–4095), 유효 여부를 검사하고 100ms 초과 공백 또는 모드·프로파일·방향 변경 시 추적 기준을 재설정한다. [`DialLogic`](releases/independent-v2/sil/include/dial_logic.h)은 각도 랩어라운드, 180° 방향 모호성 거부, 잔여 각도 누적을 처리한다.
+- **검증:** [`test_adapter.cpp`](releases/independent-v2/sil/tests/test_adapter.cpp)는 양방향 랩어라운드, 잘못된 샘플, 101ms 공백, 반회전 모호성, 프로파일 변경 및 정수형 시간 카운터 롤오버를 시험한다. 양방향 입력 1,000회가 통과했다.
+- **활용:** 센서 취득, 입력 유효성 검증, 상태 전이의 분리 구조를 장비 조작 패널, 제어 명령 시퀀싱, 오류 진단 도구에 응용할 수 있다. 반도체 공정 설계, 정밀 스테이지 제어 또는 실제 제조 장비 검증을 수행한 것은 아니다.
+
+### 모바일 IT — 임베디드 펌웨어 및 연결 장치 검증
+
+Apple의 펌웨어 검증 직무는 저수준 하드웨어 인터페이스, 무선 연결 및 통합 오류 분석을 다룬다. 두 MCU로 구성한 프로젝트에서 유사한 범주의 문제를 다뤘다.
+
+- **통신 구현:** 12월 7일 통합본은 밝기 요청값과 Receiver 적용 보고값을 구분한다. 보관된 BLE 호스트 시험 9건은 PWM 극성 및 읽기값 불일치, 선택적 센서·Matrix 경로, 세션 만료, 음향 재생 조건을 검사한다. PWM 읽기값이 불일치하면 성공 ACK를 반환하지 않는다.
+- **렌더링 구현:** RGB565의 16×16 변경 타일을 묶어 전송해 전체 부팅 프레임의 호스트 전송 호출을 225회에서 15회로 줄였다(93.3% 감소). 버퍼 프레임 260/260이 참조 화면과 일치했고, 동일 화면은 0개 타일을 전송했다. 별도 원본 렌더러 비교 193회도 통과했다.
+- **활용:** 자원 제약을 고려한 화면 갱신, 주변장치 통합, 통신 상태 검증 및 장애 재현은 IoT 기기와 웨어러블 인터페이스 개발에 활용할 수 있다. Bluetooth 스택 자체 개발, RF 특성 측정, 물리 화면 지연 시간 측정, 모바일 OS 앱 개발 실적은 아니다.
+
+### 자동차 IT — HMI 및 SIL 검증
+
+Bosch의 자동차 SiL/HiL 직무는 C++ 기반 임베디드 시스템 통합, 디버깅 및 HMI·멀티미디어 등을 포함하는 시뮬레이션 도구 개발을 다룬다.
+
+- **구현:** [`white_ui_core.h`](releases/independent-v2/sil/simulation/include/white_ui_core.h)는 UI 상태를 각도 입력 처리와 분리하고, [`white_ui_view.h`](releases/independent-v2/sil/simulation/include/white_ui_view.h)는 화면 표현을 구성한다. [`replay_bridge.cpp`](releases/independent-v2/sil/simulation/replay_bridge.cpp)와 [`replay.cjs`](releases/independent-v2/sil/replay.cjs)는 WASM 및 CSV Replay를 통해 입력과 UI 상태를 검증한다.
+- **검증:** [`test_replay.cjs`](releases/independent-v2/sil/tests/test_replay.cjs)는 CSV 유효성, 메뉴 전이, dwell, 샘플 유실 후 복구, 가상 ACK를 검사한다. V2 시험은 서비스 경계 시퀀스 100건, 결정론적 가상 이벤트 20,000건, 16페이지/89개 메뉴 라벨, 조건에 따라 거부되는 동작을 포함한 비조명 메뉴 경로 88개를 기록했다. 샘플 CSV 2개가 기대 결과와 일치했다(통합 비교 기준 97+6행).
+- **활용:** 실제 타깃에 적용하기 전에 상태 전이 및 통신 장애를 가상 환경에서 반복 검증하는 방법으로 응용할 수 있다. CAN, AUTOSAR, 양산 ECU 검증, 정식 HIL 또는 ISO 26262 준수를 구현한 것은 아니다.
+
+### 검증 근거 및 재현 경로
+
+| 개발 역량 | 근거 및 재현 경로 | 시험 범위 |
 | --- | --- | --- |
-| 반도체 IT | MCU 제어, 센서 인터페이스, 상태 머신, 적용 상태 검증, 장애 복구 | 장비 제어 SW, 장비 자동화, 시스템 통합 및 검증 |
-| 모바일 IT | BLE GATT, 임베디드 UI, RGB565 렌더링, 자원 관리 | 임베디드 SW, IoT, 웨어러블 시스템 |
-| 자동차 IT | 회전형 HMI, 입력 검증, 상태 동기화, 통신 장애 처리, SIL | 차량용 HMI, 인포테인먼트 SW, 시스템 검증 |
-| 컴퓨터 시스템 | 모듈형 C++, WebAssembly, 메모리 관리, 펌웨어 아키텍처 | 시스템 SW, 임베디드 펌웨어 |
-| 통신 및 네트워크 | BLE, MQTT, ACK 검증, 세션 관리 | IoT 통신 및 인터페이스 검증 |
-| 제어 및 신호처리 | 각도 샘플링, 입력 필터링, 논리 증분, PWM 제어 | 센서 인터페이스, 제어 SW |
-| 연구개발 | 회귀 시험, 결정론적 Replay, CI, 재현 가능한 빌드 | R&D, SW 검증, 테스트 자동화 |
+| 입력·상태 알고리즘 | [C++ 시험](releases/independent-v2/sil/tests/test_adapter.cpp), [Replay 시험](releases/independent-v2/sil/tests/test_replay.cjs), [시험 스크립트](releases/independent-v2/sil/test.sh) | 공개 V2 소프트웨어 시험 |
+| 소스 기반 가상 검증 | [빌드 스크립트](releases/independent-v2/sil/build.sh), [V2 검증](releases/independent-v2/docs/VALIDATION.md) | 공개 소스 및 참조 출력 비교 |
+| 자동 회귀 검증 | [Angle CI](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47955630609), [SIL·브라우저 CI](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47955630639) | 2026-12-08, `b8d8eec`에서 두 워크플로 통과 |
+| LCD 최적화 및 BLE 통합 | `DEMO_UI_TEST_RESULTS.txt`, `DEMO_BLE_TEST_RESULTS.txt` | 12월 7일 보관본 호스트 시험 기록; 통합 소스 전체는 공개 대상이 아님 |
+| 타깃 자원 사용량 | `MAC_UI_BUILD_EVIDENCE.txt`: ESP32-S3 RAM 80,340/327,680 B(24.5%), Flash 1,059,569/1,966,080 B(53.9%) | 제공된 빌드 로그; 런타임 최대 사용량 측정 아님 |
 
-### 직무 역량 및 검증 근거
+공개 V2의 실행은 상단 SIL 빌드 및 시험 절차를 참고한다. [아키텍처](docs/ARCHITECTURE.md), [알고리즘](docs/ALGORITHMS.md), [검증 기록](validation/VALIDATION.md)에서 설계 및 시험 범위를 확인할 수 있다. 통합본 시험과 공개 V2 CI는 서로 다른 범위이며 중복 시험 건수를 합산하지 않는다. 실물 연동은 12월 7일 성공이 보고되었으나 계측 기반 신뢰성 및 능동 모터/FOC 검증은 별도 범위다.
 
-| 공학적 역량 | 개발 및 검증 기록 |
-| --- | --- |
-| 렌더링 최적화 | 호스트 시험에서 LCD 전송 호출 225회에서 15회로 감소 |
-| 렌더링 정확성 | RGB565 프레임 260/260 일치 |
-| 입력 처리 | 양방향 회전 입력 1,000회 시험 |
-| 소프트웨어 검증 | 결정론적 가상 이벤트 20,000건 |
-| 통신 시스템 통합 | BLE 호스트 시험 9/9 PASS |
-| 임베디드 개발 | ESP32-S3 및 ESP32 타깃 빌드 기록 |
-| 테스트 자동화 | b8d8eec 기준 GitHub Actions 2개 통과 |
-| 소프트웨어 이식성 | C++ 로직 및 WebAssembly Replay |
-| 시스템 아키텍처 | 입력, 상태, 렌더링, 통신, 출력 모듈 분리 |
-| 형상 관리 | Git, Release 관리 및 SHA-256 검증 |
+이 개발 방식은 시스템 펌웨어, 통신 인터페이스 검증, 센서 데이터 처리 및 연구개발 시험 자동화에도 적용할 수 있다. 산업용 통신, 실시간 계측, 타깃 장애 주입 및 HIL은 향후 학습·확장 방향이다.
 
-### 산업 적용 범위
+### 산업 직무 참고 자료
 
-프로젝트에서 수행한 입력 처리, 상태 관리,
-통신 연동, 오류 복구 및 검증 경험은
-산업용 임베디드 시스템, 반도체 장비 제어 SW,
-차량용 인터페이스 및 IoT 시스템 개발에 활용할 수 있다.
+2026-12-08 확인한 진출 분야 분류 및 기업 공식 직무 설명이다. 채용 지원 자격 충족, 기업 소속 또는 기업의 인증을 의미하지 않는다.
 
-반도체 제조 공정 경험, 자동차 기능안전 인증,
-양산 차량 적용 및 네이티브 모바일 앱 개발을
-수행했다는 의미는 아니다.
-
-향후 산업용 통신, 장비 진단 및
-HIL(Hardware-in-the-Loop) 검증으로 확장할 수 있다.
-
-관련 문서:
-[아키텍처](docs/ARCHITECTURE.md) ·
-[알고리즘](docs/ALGORITHMS.md) ·
-[V2 검증](releases/independent-v2/docs/VALIDATION.md)
-
-산업 분야 분류 참고:
-[아주대학교 전자공학과 졸업 후 진로](https://www.ajou.ac.kr/ece/introduction/career.do).
+- [Ajou University — ECE career fields](https://www.ajou.ac.kr/ece/introduction/career.do)
+- [ASML — Computer science and software engineering](https://www.asml.com/en/careers/technical-fields/computer-science-jobs-software-engineering) · [Embedded Software Engineer](https://www.asml.com/en/careers/find-your-job/embedded-software-engineer-j00352651)
+- [Apple — Firmware Validation Engineer](https://jobs.apple.com/en-us/details/200644917-3401/firmware-validation-engineer)
+- [Bosch — Automotive SiL/HiL Embedded C++ Engineer](https://jobs.smartrecruiters.com/BoschGroup/744000154641689--epm-sil-hil-embedded-engineer-c-joining-bonus-)
 
 <!-- INDUSTRIAL_APPLICATIONS_END -->
 
