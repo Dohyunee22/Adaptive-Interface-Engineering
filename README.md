@@ -275,13 +275,13 @@ remain applicable.
 
 <!-- PORTFOLIO-OVERVIEW-END -->
 
-## Overview
+## SIL v1.1.0 — December 5 development record
 
 Accessible Dial is a rotary interface developed for an embedded systems course in 2026. A single dial navigates menus, adjusts connected-device settings and operates local applications. Input handling and output state are separated so the interaction logic can be tested before integrating physical peripherals.
 
 The browser lab uses selected firmware C++ modules compiled to WebAssembly for software-in-the-loop (SIL) testing.
 
-**Current milestone:** SIL v1.1.0 verified; both ESP32 targets built; partial USB-only Receiver bench validation recorded on December 5, 2026. Physical Sender integration and full system acceptance remain open.
+**Milestone as of December 5, 2026:** SIL v1.1.0 verified; both ESP32 targets built; partial USB-only Receiver bench validation recorded on December 5, 2026. Physical Sender integration and full system acceptance were pending at this stage.
 
 | Target builds | Receiver setting sweep | Repeated commands | Audio audition |
 | :---: | :---: | :---: | :---: |
