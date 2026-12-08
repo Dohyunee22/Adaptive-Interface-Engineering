@@ -1,5 +1,27 @@
 # Verification record / 검증 기록
 
+<!-- CURRENT_BUILD_SCOPE -->
+## Current public V2 build
+
+The original prebuilt WASM hash is historical package
+evidence, not a checksum for every future rebuild.
+
+Generated WASM binaries are excluded from Git.
+From the repository root:
+
+```bash
+cd releases/independent-v2/sil
+bash build.sh
+bash test.sh
+node replay.cjs samples/synthetic_wrap_degrees.csv degrees normal
+```
+
+The source-based V2 regression passed GitHub Actions
+at commit `b8d8eec` on December 8, 2026.
+
+Host and replay tests do not establish physical
+hardware reliability.
+
 ## Independent V2 — historical evidence (2026-12-05)
 
 Source: the pre-integration Angle Input Porting Kit V2, `TEST_RESULTS.txt` and `SOURCE_PROVENANCE.tsv`.

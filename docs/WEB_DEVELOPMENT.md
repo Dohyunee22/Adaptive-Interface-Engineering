@@ -1,5 +1,25 @@
 # Web Simulation Engineering
 
+<!-- CURRENT_BUILD_SCOPE -->
+## Current source-based build
+
+The earlier development results below describe the
+December 2 web milestone and its prebuilt engine.
+
+The current public SIL uses a source-based WebAssembly
+build with automated regression and browser tests.
+
+From the repository root:
+
+```bash
+cd hardware-handover/web/white-studio-minimal
+bash build.sh
+bash test.sh
+```
+
+The historical browser engine and current SIL are
+separate verification scopes.
+
 ## Accessible Dial — Bauhaus White Edition
 
 **[Launch Live Demo](https://accessible-dial-white.netlify.app/)**

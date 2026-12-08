@@ -1,5 +1,19 @@
 # Software Validation
 
+<!-- CURRENT_BUILD_SCOPE -->
+## Current CI verification
+
+The public portfolio commit `b8d8eec` passed both
+GitHub Actions workflows on December 8, 2026.
+
+- [Angle input regression](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47955630609)
+- [SIL build and regression](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47955630639)
+
+The recorded development results below are historical.
+Current SIL tests rebuild the WebAssembly engine
+from source. Physical reliability remains a separate
+verification scope.
+
 ## Recorded Development Results
 
 | Verification | Result |
