@@ -14,91 +14,116 @@ Rotary-first interaction · Shared firmware logic · Reproducible verification
 <!-- PORTFOLIO-OVERVIEW-START -->
 
 <!-- ACCESSIBLE_DIAL_README_OVERVIEW_START -->
-## 01. Project Overview
+## Overview
 
-Accessible Dial is a rotary embedded interface built with ESP32-S3 and ESP32. Rotation and dwell input control menu navigation, lighting, audio, and local services.
+Accessible Dial is a rotary embedded interface for lighting, audio and local services. Rotation changes menus and settings; dwell input selects or confirms an action. The project uses an ESP32-S3 Sender, an ESP32 Receiver and a round LCD. The C++ UI also runs in a browser through WebAssembly.
 
-The UI uses a C++ state machine. The Sender and Receiver communicate over BLE. The same UI logic is compiled to WebAssembly for browser simulation and offline CSV replay.
+| Period | Work | Status |
+| --- | --- | --- |
+| 2026-11 to 2026-12-07 | Rotary UI, input processing, firmware, SIL, integration and debugging | Hardware Implementation: SUCCESS (developer report, December 7) |
 
-The December 7, 2026 integration included fixes for LCD refresh, BLE communication, RGB output, matrix alignment, and audio playback.
+My work included the original UI and C++ state machine, Angle Input Porting Kit V2, browser SIL, and Sender/Receiver integration and debugging. The public V2 code and final integration records have different release scopes.
 
-| Implementation | UI coverage | Virtual regression | BLE integration |
-| --- | --- | --- | --- |
-| **Hardware Implementation: SUCCESS** | 16 pages / 89 menus | 20,000 events PASS | 9/9 host tests PASS |
+[Virtual Lab](https://accessible-dial-white.netlify.app/) · [V2 guide](releases/independent-v2/README.md)
 
-Based on the team's successful physical integration report on December 7, 2026. Instrumented per-feature measurements and active physical haptics are separate verification scopes.
+![White Edition UI design](releases/independent-v2/docs/assets/original-ui-board.png)
 
-![Original White Edition UI design](releases/independent-v2/docs/assets/original-ui-board.png)
+## Debugging and design decisions
 
-## 02. Design objectives
+### 1. LCD refresh
 
-- Menu navigation and setting changes through rotation and dwell input.
-- Separate modules for input, UI state, rendering, communication, and output.
-- Distinction between requested brightness and receiver-reported application, including link-failure handling.
-- CSV replay and offline SIL tests for UI transitions and fault handling.
+The original full boot frame required 225 transfer calls. Repeated refreshes also caused unnecessary display traffic. I retained the original renderer and compared the previous and current RGB565 strips in 16×16 tiles. Adjacent changed tiles are grouped into transfers; unchanged frames are skipped. The display worker retains the latest snapshot for recovery after a deferred update.
 
-## 03. Features and controls
+| Host test | Result |
+| --- | --- |
+| Full boot frame transfer calls | 225 → 15 (93.3% fewer) |
+| Unchanged frame | 0 tiles transmitted |
+| Buffered frames compared with reference | 260/260 matched |
+| Original renderer comparisons | 193/193 passed |
+
+The transfer count measures calls in the host test, not physical FPS or latency. Pixel comparison was used to check that the optimization preserved the original display.
+
+### 2. BLE state synchronization
+
+A brightness request and an applied output are different states. I separated the requested value from the Receiver-reported value and retained session checks. A PWM readback mismatch must not generate a successful ACK. Connection loss and session expiry are handled separately from normal responses.
+
+| Test | Result |
+| --- | --- |
+| Sender/Receiver host integration | 9/9 passed |
+| PWM reported values (December 5 diagnostics) | 101/101 |
+| Repeated commands (same diagnostic sample) | 50/50 |
+| Applied-state responses (same diagnostic sequence) | 158/158 |
+
+The host tests use GATT and hardware substitutes. The UART values are diagnostic reports, not optical or electrical measurements.
+
+### 3. Rotary input and menu transitions
+
+Angle wraparound, reverse rotation and missing samples can cause unintended menu transitions. V2 separates input validation from UI state changes, resets input tracking on relevant mode changes and replays recorded samples through the existing C++ logic.
+
+| Test | Result |
+| --- | --- |
+| Bidirectional input trials | 1,000 passed |
+| Deterministic virtual events | 20,000 passed |
+| Service / ACK boundary sequences | 100 passed |
+| Original UI | 16 pages, 89 menu labels |
+| WASM reference CSV | 103 rows matched (97 + 6) |
+
+CSV replay permits repeatable inspection of state transitions without a physical device.
+
+### Other integration fixes (2026-12-07)
+
+| Area | Change / test |
+| --- | --- |
+| LCD worker | Boot-fault recovery, deferred updates and latest-frame redraw |
+| Matrix | Nine-column cyclic alignment preserving 72 pixels; physical offset cause unconfirmed |
+| RGB / CdS | Separate logical brightness from PWM reporting; test optional sensor and polarity paths |
+| Audio | Restore MUSIC1; handle playback conditions, connection loss and session expiry |
+| Build | Resolve parser identifier conflicts; supplied ESP32-S3 build completed |
+
+## Features and architecture
 
 | Feature | Implementation |
 | --- | --- |
-| Rotary UI | Turn to navigate and adjust settings; dwell-based selection and confirmation according to UI state |
-| Light | Logical brightness from 0–100%, 1/10/25% adjustment profiles, requested/applied state display |
-| LCD | White Edition boot screen, 16 pages/89 menus, themes and status guidance |
-| Context | CdS ambient input, recommendations, preferences, sensitivity, presets, scenes/capsules |
-| Services | Timer, Stopwatch, Focus, Blocks and persistent service state across screens |
-| Feedback | RGB, Matrix visualization, audio, Quiet, Secret Melody and Sound Sculpture |
-| Communication | Two-board BLE integration, validated ACK, session management and USB diagnostics |
-| Virtual Lab | C++/WASM virtual UI, CSV replay, virtual ACK and fault reproduction |
-| Haptic semantics | Distinct logical boundary, selection, confirmation and fault events; separate from active motor verification |
-
-## 04. System Architecture
+| Rotary UI | Turn and dwell input; navigation and editing states |
+| Light | 0–100% logical brightness; 1/10/25% adjustment profiles |
+| Context | CdS input, preferences, presets, scenes and capsules |
+| Services | Timer, Stopwatch, Focus and Blocks |
+| Feedback | LCD, RGB, Matrix, Quiet, Secret Melody and Sound Sculpture |
+| Communication | BLE GATT, ACK and USB diagnostics |
+| Simulation | C++/WASM UI, CSV replay and virtual ACK |
+| Haptic semantics | Logical boundary, selection, confirmation and fault events; not active motor verification |
 
 ```mermaid
 flowchart LR
     A[Rotary input] --> B[Sender ESP32-S3]
     B --> C[C++ UI state machine]
-    C --> D[LCD rendering]
+    C --> D[LCD renderer]
     C <-->|BLE request / ACK| E[Receiver ESP32]
     E --> F[RGB / Matrix / Audio]
-    G[CdS ambient input] --> E
-    H[CSV Replay / WASM] --> I[Offline SIL]
+    G[CdS input] --> E
+    H[CSV / WASM] --> I[Offline SIL]
     I -. Regression .-> C
 ```
 
-The final BLE route and earlier MQTT/Node-RED development route are maintained separately. The virtual lab operates independently of physical devices and does not directly reproduce physical outputs from the latest BLE firmware.
+The earlier MQTT/Node-RED route and the final BLE route are separate. The virtual lab does not reproduce the final physical output.
 
-## 05. Technology Stack & Environment
-
-| Layer | Technologies |
-| --- | --- |
-| Embedded | ESP32-S3 Sender, ESP32 Receiver, Arduino/C++, PlatformIO |
-| UI | Round GC9A01A LCD, RGB565, snapshot-based rendering, Bauhaus White Edition |
-| Communication | BLE GATT, USB serial; earlier MQTT/Node-RED route |
-| Web / SIL | C++17, WebAssembly, HTML/CSS, JavaScript, Node.js, CSV |
-| Validation | Native C++ regression tests, Python unittest, pixel comparison, SHA-256 |
-
-<!-- ACCESSIBLE_DIAL_CODE_REFERENCE_START -->
-### V2 software modules
+## Software and dependencies
 
 | Function / module | Role |
 | --- | --- |
-| `AngleInput::update()` | Validate angle samples and sample continuity |
-| `AnglePort::Adapter::sample()` | Convert recorded angle samples to logical input events |
-| `DialLogic` | Handle rotary increments and setting values |
-| `CalmInput::Gate::filter()` | Filter menu navigation input |
-| `RotaryUI` | Handle menu and editing states |
-| `white_ui_core.h` | White Edition UI state |
-| `white_ui_view.h` | UI view representation |
-| `replayInit()` | Initialize offline replay |
-| `replayAngle()` | Replay recorded angle input |
-| `replayStatus()` / `replayMoved()` | Return tracking and motion state |
-| `replay.cjs` | Read CSV and run WASM replay |
+| `AngleInput::update()` | Validate samples and track angle continuity |
+| `AnglePort::Adapter::sample()` | Convert angle input to logical events |
+| `DialLogic` | Rotary increments and setting values |
+| `CalmInput::Gate::filter()` | Filter navigation input |
+| `RotaryUI` | Menu and editing states |
+| `white_ui_core.h` / `white_ui_view.h` | UI state and view |
+| `replayInit()` / `replayAngle()` | Initialize and replay input |
+| `replayStatus()` / `replayMoved()` | Tracking and motion state |
+| `replay.cjs` | Read CSV and run WASM |
 
-### Final integration dependencies
+C++17, WebAssembly, HTML/CSS, JavaScript, Node.js and Python unittest are used for software simulation and tests. The final integration uses Arduino/C++ with PlatformIO. Versions below are from the December 7 integration configuration, not the public SIL install requirements.
 
-Versions from the December 7 integration package `platformio.ini` files. These are separate from public SIL dependencies.
-
-| Platform / Library | Version |
+| Platform / library | Version |
 | --- | --- |
 | Espressif32 | 6.9.0 |
 | Adafruit GFX | 1.11.11 |
@@ -107,51 +132,9 @@ Versions from the December 7 integration package `platformio.ini` files. These a
 | NimBLE-Arduino | 1.4.3 |
 | Adafruit IS31FL3731 | 2.0.2 |
 
-<!-- ACCESSIBLE_DIAL_CODE_REFERENCE_END -->
+## Run the public SIL
 
-## 06. Integration & Debugging — December 7, 2026
-
-I developed and delivered V2 on December 5. On December 7, I integrated the shared software with the original UI and receiver code and made the following fixes.
-
-| Issue | Change | Test result |
-| --- | --- | --- |
-| LCD flicker and redundant refreshes | Previous/current RGB565 strip comparison, grouped dirty-tile transfers, duplicate-frame suppression | 260 pixel-matched frames; zero tiles for unchanged frames |
-| Boot and display recovery | Retained latest snapshot, deferred refresh requests, recovery and game entry/exit handling | LCD worker host regression PASS |
-| Original UI compatibility | Preserved turn/dwell UX, original menu ordering, themes, games and guidance | 16 pages/89 menus; 193 renderer comparisons PASS |
-| Rotary input boundaries | Angle wrap, reverse direction, invalid input, sample gaps and profile changes | 1,000 bidirectional input trials PASS |
-| BLE connection and state mismatch | Session ownership, applied-response validation, rejection of ACK on readback mismatch, link-loss handling | 9/9 BLE host integration tests PASS |
-| NOT_READY and state recovery | Logical readiness, link loss/resynchronization and exception-event classification | Virtual state/fault regression PASS; physical occurrence rate not measured |
-| RGB output variation | Separation of logical brightness and output polarity; PWM readback/ACK consistency checks | Polarity and mismatch host tests PASS |
-| Matrix column displacement | Nine-column cyclic alignment preserving all 72 pixels, output diagnostics | Alignment host test PASS; physical board root cause not established |
-| CdS status visibility | Ambient input support, alternative configuration without sensor, state and ADC diagnostics | Optional ADC and missing-matrix tests PASS |
-| Audio service conflicts | Restored MUSIC1, Quiet/link/sensor/service gating, stop and session-expiry handling | Event order, gating and expiry tests PASS |
-| Arduino compilation conflict | Resolved 13 parser identifier collisions | Both target builds succeeded in supplied Mac logs |
-
-**LCD transfer efficiency:** Full boot-frame transfer calls decreased from 225 to 15 in the host test (93.3% fewer calls). This is not a measured improvement in physical FPS, latency or optical quality.
-
-## 07. Verification Results
-
-| Verification | Result | Scope |
-| --- | --- | --- |
-| Original header preservation | 19/19 matched | Independent V2 source comparison |
-| Rotary input | 1,000 PASS | Offline bidirectional trials |
-| Virtual regression | 20,000 PASS | Deterministic synthetic events |
-| Menu/service coverage | 16 pages/89 menus; 88 non-Light routes reached | State machine, including guarded/rejected actions |
-| Rendering | 193 frames PASS | Original renderer comparisons |
-| LCD buffering | 260 frames PASS | RGB565 pixel comparisons |
-| WASM reference | 103 rows matched (97+6) | Original CSV comparisons |
-| BLE | 9/9 PASS | Host Sender/Receiver software |
-| Target compilation | 2/2 succeeded | Final user-supplied Mac records |
-| PWM reported values | 101/101 | December 5 Receiver UART diagnostics |
-| Repeated commands | 50/50 | Same diagnostic sample |
-| Applied responses | 158/158 | Same diagnostic sequence and Matrix status reports |
-| Physical integration | **SUCCESS** | Team-reported operation on December 7 |
-
-Separate diagnostic firmware and final integration builds have distinct test scopes. UART reports are not optical, electrical waveform or sound-pressure measurements; overlapping test groups are not summed into a reliability metric. Instrumented RGB, CdS, Matrix and audio measurements, and active physical haptic testing require separate evidence.
-
-## 08. Installation & Quick Start — Public Independent SIL
-
-Use Git, Bash and Node.js on macOS/Linux. Native input tests require a C++ compiler; the supplied WASM can be replayed without rebuilding it.
+Requirements: Git, Bash, Node.js and a C++ compiler (macOS/Linux).
 
 ```bash
 git clone https://github.com/Dohyunee22/Adaptive-Interface-Engineering.git
@@ -160,41 +143,35 @@ bash test.sh
 node replay.cjs samples/synthetic_wrap_degrees.csv degrees normal
 ```
 
-CSV input contract: `ms,angle,valid`. Output describes logical increments, UI pages, requested/virtually applied state and service state. These commands verify software without operating physical devices. The [online Virtual Lab](https://accessible-dial-white.netlify.app/) is the existing deployment address; its current deployment revision requires separate confirmation.
+CSV columns: `ms,angle,valid`. The output records input increments, UI page, requested/virtually applied values and service state. These commands run software tests only.
 
-## 09. Development History & Individual Contributions
+## Development and verification records
 
-| Stage | Contribution and deliverables |
+| Date | Work |
 | --- | --- |
-| Initial design | Project architecture, rotary UI/UX, C++ state machine, round display design and web SIL |
-| Mid-review, December 5 | Independently designed, implemented, tested, documented and delivered Angle Input Porting Kit V2 |
-| Subsequent team development | Technical coordination and interface integration support based on V2 |
-| Integration, December 7 | Original UI restoration/preservation, shared software integration, LCD stabilization, BLE/output-path debugging and build-error resolution |
-| Final verification | Offline regression and evidence organization; team physical integration confirmation and demonstration |
+| Initial development | Rotary UI, C++ state machine, White Edition design and web SIL |
+| 2026-12-05 | V2 input porting kit; independent implementation, tests and documentation |
+| 2026-12-07 | Original UI restoration, Sender/Receiver integration, LCD and BLE debugging, output fixes |
 
-The public SIL contains independent development code and test records. The final team integration package is archived separately.
+The supplied ESP32-S3 build log records RAM 80,340/327,680 B (24.5%) and flash 1,059,569/1,966,080 B (53.9%). Hardware integration was reported successful by the developer on December 7. Host/SIL tests, diagnostic UART records and physical operation reports are separate. Active motor/FOC testing is outside the final demo package; optical, electrical and acoustic measurements are not established by these records.
 
-## 10. Implementation status
+The December 7 supplied integration package contains `DEMO_KR.md`, `DEMO_UI_TEST_RESULTS.txt`, `DEMO_BLE_TEST_RESULTS.txt` and `MAC_UI_BUILD_EVIDENCE.txt`. An earlier integration ZIP is stored in the private archive. Public V2 tests and source are provided separately. Test counts from overlapping scopes are not added together.
 
-The team reported successful hardware integration on December 7. Optical, electrical, acoustic, and active haptic measurements remain separate test items.
-
-## 11. Test records and license
-
-See the [V2 validation documentation](releases/independent-v2/docs/VALIDATION.md). Integration evidence is recorded in the December 7 archived package: `DEMO_KR.md`, `DEMO_UI_TEST_RESULTS.txt`, `DEMO_BLE_TEST_RESULTS.txt` and user-supplied build records. Existing licenses and third-party notices remain unchanged.
-
-## 12. Repository Structure & Documentation
+## Repository and documentation
 
 ```text
-firmware/                    # Embedded source
-hardware-handover/           # Historical handover materials
-web/                         # Web UI and simulation
-docs/                        # Design, architecture and verification
-tools/                       # Development and test tools
-validation/                  # Validation records
-releases/independent-v2/     # Independent V2
+firmware/                 Embedded source
+hardware-handover/        Historical handover records
+web/                      Web UI and simulation
+docs/                     Design and test documentation
+tools/                    Development and test tools
+validation/               Validation records
+releases/independent-v2/  Independent V2
 ```
 
-[Architecture](docs/ARCHITECTURE.md) · [Algorithms](docs/ALGORITHMS.md) · [Design gallery](docs/portfolio/DESIGN_GALLERY.md) · [Web engineering](docs/portfolio/WEB_ENGINEERING.md) · [Hardware diagnostics](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [V2 guide](releases/independent-v2/README.md) · [Contributions](CONTRIBUTIONS.md) · [Changelog](CHANGELOG.md)
+[Architecture](docs/ARCHITECTURE.md) · [Algorithms](docs/ALGORITHMS.md) · [Design gallery](docs/portfolio/DESIGN_GALLERY.md) · [Web engineering](docs/portfolio/WEB_ENGINEERING.md) · [Hardware diagnostics](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [V2 validation](releases/independent-v2/docs/VALIDATION.md) · [Contributions](CONTRIBUTIONS.md) · [Changelog](CHANGELOG.md)
+
+Existing licenses, source credits and third-party notices apply unchanged.
 <!-- ACCESSIBLE_DIAL_README_OVERVIEW_END -->
 
 ## Engineering Overview

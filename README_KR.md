@@ -9,89 +9,114 @@ ESP32-S3 · ESP32 · C++ · WebAssembly · MQTT
 [![SIL build](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml/badge.svg?branch=main)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml) [![Angle input tests](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml/badge.svg?branch=main)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml)
 
 <!-- ACCESSIBLE_DIAL_README_OVERVIEW_START -->
-## 01. 프로젝트 개요
+## 프로젝트 개요
 
-ESP32-S3와 ESP32를 사용한 회전형 임베디드 인터페이스이다. 다이얼 회전과 정지(dwell) 동작으로 메뉴 탐색, 조명 밝기 조절, 음향 및 사용자 서비스를 제어한다.
+Accessible Dial은 조명, 음향 및 사용자 서비스를 제어하는 회전형 임베디드 인터페이스이다. 다이얼을 돌려 메뉴와 설정값을 변경하고, 정지(dwell) 동작으로 선택하거나 확인한다. ESP32-S3 Sender, ESP32 Receiver, 원형 LCD를 사용했다. C++ UI는 WebAssembly로 컴파일하여 브라우저에서도 실행한다.
 
-UI는 C++ 상태 머신으로 구성하고 Sender와 Receiver는 BLE로 연결한다. 같은 UI 로직을 WebAssembly로 컴파일하여 브라우저 시뮬레이션과 CSV 기반 오프라인 시험에 사용한다.
+| 개발 기간 | 담당 작업 | 구현 상태 |
+| --- | --- | --- |
+| 2026년 11월~12월 7일 | UI, 입력 처리, 펌웨어, SIL, 통합 및 디버깅 | Hardware Implementation: SUCCESS (12월 7일 개발자 확인) |
 
-2026-12-07 최종 통합 과정에서 LCD 갱신, BLE 통신, RGB 출력, Matrix 위치 보정 및 음향 재생 관련 오류를 수정했다.
+원본 UI와 C++ 상태 머신, Angle Input Porting Kit V2, 웹 SIL을 개발했다. 이후 Sender/Receiver 연동과 오류 수정을 수행했다. 공개 V2 코드와 최종 통합 시험 기록의 배포 범위는 구분한다.
 
-| 구현 상태 | UI | 가상 입력 시험 | BLE 통합 시험 |
-| --- | --- | --- | --- |
-| **Hardware Implementation: SUCCESS** | 16페이지 / 89메뉴 | 20,000 이벤트 PASS | 9/9 호스트 시험 PASS |
+[Virtual Lab](https://accessible-dial-white.netlify.app/) · [V2 사용 안내](releases/independent-v2/README_KR.md)
 
-2026-12-07 팀 실물 연동 성공 보고 기준. 기능별 계측 및 능동 햅틱의 물리적 검증은 별도 범위이다.
+![White Edition UI 디자인](releases/independent-v2/docs/assets/original-ui-board.png)
 
-![원본 White Edition UI 디자인](releases/independent-v2/docs/assets/original-ui-board.png)
+## 디버깅 및 설계 판단
 
-## 02. 설계 목적
+### 1. LCD 갱신
 
-- 다이얼 회전 및 정지 입력으로 메뉴 탐색과 설정값 변경.
-- 입력 처리, UI 상태, 렌더링, 통신 및 출력 모듈 분리.
-- 밝기 요청값과 수신기 적용 보고값의 구분 및 연결 장애 대응.
-- CSV Replay 및 오프라인 SIL로 UI 상태 전환과 오류 처리 시험.
+기존 부팅 프레임은 225회의 전송 호출이 필요했다. 화면 갱신 시 불필요한 전송도 발생했다. 원본 렌더러는 유지하고 이전·현재 RGB565 스트립을 16×16 타일 단위로 비교했다. 인접한 변경 타일은 묶어서 전송하고, 동일 프레임은 전송하지 않는다. 지연 갱신 이후 화면을 복구할 때는 최신 스냅샷을 사용한다.
 
-## 03. 주요 기능 및 조작
+| 호스트 시험 | 결과 |
+| --- | --- |
+| 부팅 프레임 전송 호출 | 225회 → 15회 (93.3% 감소) |
+| 동일 프레임 | 전송 타일 0개 |
+| 버퍼와 참조 프레임 비교 | 260/260 일치 |
+| 원본 렌더러 비교 | 193/193 PASS |
+
+전송 호출 수는 호스트 시험 결과이며 실측 FPS나 지연 시간은 아니다. 최적화 전후 화면이 같은지 픽셀 비교로 확인했다.
+
+### 2. BLE 상태 동기화
+
+밝기 변경 요청과 실제 적용 보고는 다른 상태이다. 요청값과 Receiver 보고값을 분리하고 세션 검사를 유지했다. PWM 읽기값이 일치하지 않으면 성공 ACK를 반환하지 않도록 했다. 연결 손실과 세션 만료는 정상 응답과 구분하여 처리한다.
+
+| 시험 | 결과 |
+| --- | --- |
+| Sender/Receiver 호스트 통합 | 9/9 PASS |
+| PWM 보고값 (12월 5일 진단) | 101/101 |
+| 반복 명령 (동일 진단 표본) | 50/50 |
+| 적용 상태 응답 (동일 진단 시퀀스) | 158/158 |
+
+호스트 시험은 GATT 및 하드웨어 대역을 사용한다. UART 보고값은 광량이나 전기 파형의 계측값이 아니다.
+
+### 3. 회전 입력 및 메뉴 전환
+
+각도 래핑, 역방향 회전, 샘플 누락으로 의도하지 않은 메뉴 전환이 발생할 수 있다. V2에서는 입력 유효성 검사와 UI 상태 처리를 분리했다. 관련 모드 변경 시 입력 추적 상태를 초기화하고, 기록된 각도 데이터를 기존 C++ 로직으로 재생한다.
+
+| 시험 | 결과 |
+| --- | --- |
+| 양방향 입력 | 1,000회 PASS |
+| 결정적 가상 이벤트 | 20,000건 PASS |
+| 서비스 / ACK 경계 시퀀스 | 100건 PASS |
+| 원본 UI | 16페이지, 89개 메뉴 |
+| WASM 참조 CSV | 103행 일치 (97+6) |
+
+CSV Replay를 이용하면 실물 장치 없이 동일 입력의 상태 전환을 반복 확인할 수 있다.
+
+### 기타 통합 수정 (2026-12-07)
+
+| 대상 | 수정 및 시험 내용 |
+| --- | --- |
+| LCD worker | 부팅 오류 복귀, 지연 갱신, 최신 프레임 복원 |
+| Matrix | 72픽셀을 보존하는 9열 순환 보정. 기판의 밀림 원인은 미확정 |
+| RGB / CdS | 논리 밝기와 PWM 보고값 분리. 극성 및 센서 유무에 따른 분기 시험 |
+| Audio | MUSIC1 복원, 재생 조건 및 연결 손실·세션 만료 처리 |
+| 빌드 | 파서 식별자 충돌 수정. 제공된 ESP32-S3 빌드 기록상 성공 |
+
+## 주요 기능 및 시스템 구조
 
 | 기능 | 구현 내용 |
 | --- | --- |
-| Rotary UI | 회전으로 메뉴 탐색·설정 변경, 상태별 정지 기반 선택 및 확인 |
-| Light | 0–100% 논리 밝기, 1/10/25% 조절 프로파일, 요청/적용 상태 표시 |
-| LCD | White Edition 부팅 화면, 16페이지/89메뉴, 테마 및 상태 안내 |
-| Context | CdS 조도 정보, 환경 추천, 선호도, 감도, 프리셋, Scene/Capsule |
-| Services | Timer, Stopwatch, Focus, Blocks 및 화면 전환 후 서비스 상태 유지 |
-| Feedback | RGB, Matrix 시각 표현, 음향, Quiet, Secret Melody, Sound Sculpture |
-| Communication | BLE 기반 두 보드 연동, 유효 ACK, 세션 관리, USB 진단 |
-| Virtual Lab | C++/WASM 기반 가상 UI, CSV Replay, 가상 ACK, 오류 재현 |
-| Haptic semantics | 논리적 경계·선택·확인·장애 이벤트의 구분; 능동 모터 구동 검증과 별개 |
-
-## 04. 시스템 아키텍처
+| Rotary UI | 회전·정지 입력, 메뉴 탐색 및 편집 상태 |
+| Light | 0–100% 논리 밝기, 1/10/25% 조절 프로파일 |
+| Context | CdS 입력, 선호도, 프리셋, Scene/Capsule |
+| Services | Timer, Stopwatch, Focus, Blocks |
+| Feedback | LCD, RGB, Matrix, Quiet, Secret Melody, Sound Sculpture |
+| Communication | BLE GATT, ACK, USB 진단 |
+| Simulation | C++/WASM UI, CSV Replay, 가상 ACK |
+| Haptic semantics | 논리 경계·선택·확인·장애 이벤트. 능동 모터 검증과 별개 |
 
 ```mermaid
 flowchart LR
     A[Rotary input] --> B[Sender ESP32-S3]
     B --> C[C++ UI state machine]
-    C --> D[LCD rendering]
+    C --> D[LCD renderer]
     C <-->|BLE request / ACK| E[Receiver ESP32]
     E --> F[RGB / Matrix / Audio]
-    G[CdS ambient input] --> E
-    H[CSV Replay / WASM] --> I[Offline SIL]
+    G[CdS input] --> E
+    H[CSV / WASM] --> I[Offline SIL]
     I -. Regression .-> C
 ```
 
-최종 BLE 경로와 이전 MQTT/Node-RED 개발 경로는 별도로 관리하였다. 가상 실험실은 실제 장치와 독립적으로 동작하며 최신 BLE 펌웨어의 물리 출력을 직접 재현하지 않는다.
+이전 MQTT/Node-RED 경로와 최종 BLE 경로는 별도이다. 가상 실험실은 최종판의 실제 물리 출력을 재현하지 않는다.
 
-## 05. 기술 스택 및 환경
-
-| 구분 | 기술 |
-| --- | --- |
-| Embedded | ESP32-S3 Sender, ESP32 Receiver, Arduino/C++, PlatformIO |
-| UI | 원형 GC9A01A LCD, RGB565, 스냅샷 기반 렌더링, Bauhaus White Edition |
-| Communication | BLE GATT, USB 시리얼; 이전 MQTT/Node-RED 경로 |
-| Web / SIL | C++17, WebAssembly, HTML/CSS, JavaScript, Node.js, CSV |
-| Validation | native C++ 회귀, Python unittest, 픽셀 비교, SHA-256 |
-
-<!-- ACCESSIBLE_DIAL_CODE_REFERENCE_START -->
-### V2 소프트웨어 모듈
+## 소프트웨어 및 개발 환경
 
 | 함수 / 모듈 | 역할 |
 | --- | --- |
-| `AngleInput::update()` | 각도 입력 유효성 및 연속성 검사 |
-| `AnglePort::Adapter::sample()` | 각도 기록을 논리 입력 이벤트로 변환 |
-| `DialLogic` | 회전 증분 및 설정값 처리 |
-| `CalmInput::Gate::filter()` | 메뉴 탐색 입력 제한 |
-| `RotaryUI` | 메뉴 및 편집 상태 전환 |
-| `white_ui_core.h` | White Edition UI 상태 관리 |
-| `white_ui_view.h` | UI 화면 표현 |
-| `replayInit()` | 오프라인 재생 초기화 |
-| `replayAngle()` | 기록된 각도 입력 재생 |
-| `replayStatus()` / `replayMoved()` | 입력 추적 상태 및 움직임 판정 반환 |
-| `replay.cjs` | CSV 입력 및 WASM 재생 |
+| `AngleInput::update()` | 입력 유효성 및 각도 연속성 검사 |
+| `AnglePort::Adapter::sample()` | 각도 입력을 논리 이벤트로 변환 |
+| `DialLogic` | 회전 증분과 설정값 처리 |
+| `CalmInput::Gate::filter()` | 메뉴 탐색 입력 필터링 |
+| `RotaryUI` | 메뉴 및 편집 상태 처리 |
+| `white_ui_core.h` / `white_ui_view.h` | UI 상태 및 화면 표현 |
+| `replayInit()` / `replayAngle()` | 입력 재생 초기화 및 실행 |
+| `replayStatus()` / `replayMoved()` | 입력 추적 및 움직임 상태 반환 |
+| `replay.cjs` | CSV 읽기 및 WASM 실행 |
 
-### 최종 통합본 라이브러리 버전
-
-12월 7일 통합본의 `platformio.ini` 설정 기준이다. 공개 SIL의 설치 의존성과는 별개이다.
+시뮬레이션과 시험에는 C++17, WebAssembly, HTML/CSS, JavaScript, Node.js, Python unittest를 사용한다. 최종 통합판은 Arduino/C++ 및 PlatformIO 환경이다. 아래 버전은 12월 7일 통합판 설정 기준이며 공개 SIL 설치 의존성과는 별개이다.
 
 | Platform / Library | Version |
 | --- | --- |
@@ -102,51 +127,9 @@ flowchart LR
 | NimBLE-Arduino | 1.4.3 |
 | Adafruit IS31FL3731 | 2.0.2 |
 
-<!-- ACCESSIBLE_DIAL_CODE_REFERENCE_END -->
+## 공개 SIL 실행 방법
 
-## 06. 통합 및 디버깅 (2026-12-07)
-
-12월 5일 단독 개발한 V2를 팀에 전달했다. 12월 7일 공유 소프트웨어를 기존 UI 및 Receiver 코드와 통합하고 다음 항목을 수정했다.
-
-| 문제 | 수정 내용 | 시험 결과 |
-| --- | --- | --- |
-| LCD 깜빡임·불필요한 갱신 | 이전/현재 RGB565 스트립 비교, 변경 타일 묶음 전송, 동일 프레임 전송 생략 | 260 프레임 픽셀 일치; 동일 프레임 0 타일 전송 |
-| 부팅·화면 복귀 | 최신 스냅샷 보존, 지연 갱신 요청 유지, 오류 복구 및 게임 진입/이탈 처리 | LCD worker 호스트 회귀 PASS |
-| 원본 UI 호환성 | 회전·정지 UX, 원본 메뉴 순서·테마·게임·안내 유지 | 16페이지/89메뉴, 193 렌더러 비교 PASS |
-| 회전 입력 경계 | 각도 래핑, 역방향, 유효하지 않은 입력, 샘플 간격 및 프로파일 변경 처리 | 1,000 양방향 입력 시험 PASS |
-| BLE 연결 및 상태 불일치 | 세션 소유권, 적용 응답 검증, 읽기값 불일치 시 ACK 거부, 연결 손실 처리 | BLE 호스트 통합 시험 9/9 PASS |
-| NOT_READY 및 상태 복구 | 논리 입력 준비 상태, 연결 손실·재동기화, 예외 이벤트 분류 | 가상 상태 및 오류 회귀 PASS; 실물 발생률 미계측 |
-| RGB 출력 차이 | 논리 밝기와 출력 극성 분리, PWM 읽기값과 ACK 일치 검사 | 극성 및 불일치 처리 호스트 시험 PASS |
-| Matrix 열 밀림 | 72픽셀을 보존하는 9열 순환 위치 보정, 출력 진단 | 보정 호스트 시험 PASS; 기판 원인 미확정 |
-| CdS 상태 확인 | 조도 입력 지원, 센서 미연결 대체 환경, 상태 및 ADC 진단 | 선택 ADC·누락 Matrix 시험 PASS |
-| 음향 서비스 충돌 | MUSIC1 복원, Quiet·연결·센서·서비스 상태에 따른 시작/중단, 세션 만료 처리 | 이벤트 순서·시작 조건·만료 시험 PASS |
-| Arduino 컴파일 충돌 | 프로토콜 파서 명명 충돌 13곳 수정 | 사용자 Mac 기록상 양쪽 타깃 빌드 성공 |
-
-**LCD 전송 효율:** 호스트 시험에서 전체 부팅 프레임의 전송 호출을 225회에서 15회로 줄였다(93.3% 감소). 실제 화면 FPS나 전송 지연, 광학적 품질을 측정한 결과는 아니다.
-
-## 07. 검증 결과
-
-| 시험 구분 | 결과 | 검증 범위 |
-| --- | --- | --- |
-| 원본 헤더 보존 | 19/19 일치 | 독립 V2 소스 비교 |
-| 회전 입력 | 1,000회 PASS | 양방향 오프라인 시험 |
-| 가상 회귀 | 20,000건 PASS | 결정적 합성 이벤트 |
-| 메뉴·서비스 | 16페이지/89메뉴; 비-Light 경로 88개 도달 | 상태 머신, 가드·거부 포함 |
-| 렌더링 | 193프레임 PASS | 원본 렌더러 비교 |
-| LCD 버퍼 | 260프레임 PASS | RGB565 픽셀 비교 |
-| WASM 참조 | 103행 일치 (97+6) | 원본 CSV 비교 |
-| BLE | 9/9 PASS | 호스트 Sender/Receiver 소프트웨어 |
-| 타깃 컴파일 | 2/2 성공 | 최종 사용자 Mac 기록 |
-| PWM 보고값 | 101/101 | 12월 5일 Receiver UART 진단 |
-| 반복 명령 | 50/50 | 동일 진단 표본 |
-| 적용 응답 | 158/158 | 동일 진단 시퀀스·Matrix 상태 보고 |
-| 실물 통합 | **성공** | 12월 7일 팀 동작 확인 보고 |
-
-별도 진단 펌웨어와 최종 통합판의 시험 집단은 구분한다. UART 보고값은 실제 광량·전기 파형·음압이 아니며 서로 겹치는 시험 건수를 합산하여 신뢰도 지표로 사용하지 않는다. 실제 RGB·CdS·Matrix·음향의 기능별 계측과 능동 햅틱 시험은 별도 확인이 필요하다.
-
-## 08. 설치 및 실행 — 공개 독립 SIL
-
-macOS/Linux 기준 Git, Bash, Node.js가 필요하다. native 입력 시험에는 C++ 컴파일러가 필요하며 제공된 WASM은 별도 빌드 없이 재생할 수 있다.
+필요 환경: Git, Bash, Node.js, C++ 컴파일러(macOS/Linux).
 
 ```bash
 git clone https://github.com/Dohyunee22/Adaptive-Interface-Engineering.git
@@ -155,41 +138,35 @@ bash test.sh
 node replay.cjs samples/synthetic_wrap_degrees.csv degrees normal
 ```
 
-CSV 입력 형식: `ms,angle,valid`. 출력은 논리 증분, UI 페이지, 요청/가상 적용 상태 및 서비스 상태를 나타낸다. 위 명령은 실제 장치 없이 실행하는 소프트웨어 검증이다. [온라인 Virtual Lab](https://accessible-dial-white.netlify.app/)은 기존 배포 주소이며 최신 배포 상태는 별도 확인 대상이다.
+CSV 입력 열은 `ms,angle,valid`이다. 출력에는 입력 증분, UI 페이지, 요청값과 가상 적용값, 서비스 상태가 기록된다. 위 명령은 소프트웨어 시험만 수행한다.
 
-## 09. 개발 이력 및 개인 기여
+## 개발 및 검증 기록
 
-| 단계 | 기여 및 산출물 |
+| 시기 | 작업 |
 | --- | --- |
-| 초기 설계 | 프로젝트 구조, 회전 UI/UX, C++ 상태 머신, 원형 화면 디자인, 웹 SIL 설계 및 구현 |
-| 2026-12-05 중간 점검 | Angle Input Porting Kit V2 단독 설계·구현·시험·문서화 및 팀 전달 |
-| 팀 후속 개발 | V2 기반 인터페이스 연동 지원 및 기술 협의 |
-| 2026-12-07 통합 | 기존 UI 복원·유지, 공유 소프트웨어 병합, LCD 안정화, BLE 및 출력 경로 수정, 컴파일 오류 해결 |
-| 최종 검증 | 오프라인 회귀와 로그 정리, 팀 실물 통합 확인 및 시연 |
+| 초기 개발 | 회전 UI, C++ 상태 머신, White Edition 디자인, 웹 SIL |
+| 2026-12-05 | V2 입력 포팅 키트 단독 개발, 시험 및 문서화 |
+| 2026-12-07 | 원본 UI 복원, Sender/Receiver 통합, LCD·BLE 디버깅 및 출력 오류 수정 |
 
-공개 SIL에는 개인 개발 코드와 검증 자료를 수록한다. 최종 팀 통합본은 별도 보관한다.
+제공된 ESP32-S3 빌드 로그에는 RAM 80,340/327,680 B(24.5%), Flash 1,059,569/1,966,080 B(53.9%)가 기록되어 있다. 12월 7일 실물 연동 성공은 개발자 확인 기준이다. 호스트/SIL 시험과 UART 진단, 실물 동작 보고를 구분한다. 최종 시연 패키지에 능동 모터/FOC 시험은 포함되지 않으며, 광량·전기 파형·음압 계측도 별도 검증 항목이다.
 
-## 10. 구현 상태
+제공된 12월 7일 통합 패키지에 `DEMO_KR.md`, `DEMO_UI_TEST_RESULTS.txt`, `DEMO_BLE_TEST_RESULTS.txt`, `MAC_UI_BUILD_EVIDENCE.txt`가 포함되어 있다. 이전 통합 ZIP은 비공개 Archive에 보관했다. 공개 V2 소스 및 시험 자료는 별도로 제공한다. 중복되는 시험 건수는 합산하지 않는다.
 
-12월 7일 실물 연동 성공을 팀에서 확인했다. 광량, 전기 파형, 음압 등의 계측과 능동 햅틱 시험은 별도 검증 항목이다.
-
-## 11. 시험 기록 및 라이선스
-
-독립 V2 검증 기록은 [V2 문서](releases/independent-v2/docs/VALIDATION.md)를 참고한다. 통합 결과의 근거는 2026-12-07 보관본의 `DEMO_KR.md`, `DEMO_UI_TEST_RESULTS.txt`, `DEMO_BLE_TEST_RESULTS.txt` 및 사용자 빌드 기록이다. 기존 라이선스와 제3자 고지는 그대로 유지한다.
-
-## 12. 저장소 구조 및 상세 문서
+## 저장소 구조 및 상세 문서
 
 ```text
-firmware/                    # 임베디드 소스
-hardware-handover/           # 기존 인수인계 자료
-web/                         # 웹 UI 및 시뮬레이션
-docs/                        # 설계·아키텍처·검증 기록
-tools/                       # 개발 및 시험 도구
-validation/                  # 시험 결과
-releases/independent-v2/     # 독립 V2
+firmware/                 임베디드 소스
+hardware-handover/        기존 인수인계 기록
+web/                      웹 UI 및 시뮬레이션
+docs/                     설계 및 시험 문서
+tools/                    개발 및 시험 도구
+validation/               검증 기록
+releases/independent-v2/  독립 V2
 ```
 
-[아키텍처](docs/ARCHITECTURE.md) · [알고리즘](docs/ALGORITHMS.md) · [디자인 갤러리](docs/portfolio/DESIGN_GALLERY.md) · [웹 엔지니어링](docs/portfolio/WEB_ENGINEERING.md) · [실물 진단](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [V2 실행 안내](releases/independent-v2/README_KR.md) · [개발 기여](CONTRIBUTIONS.md) · [변경 이력](CHANGELOG.md)
+[아키텍처](docs/ARCHITECTURE.md) · [알고리즘](docs/ALGORITHMS.md) · [디자인 갤러리](docs/portfolio/DESIGN_GALLERY.md) · [웹 개발](docs/portfolio/WEB_ENGINEERING.md) · [실물 진단](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [V2 검증](releases/independent-v2/docs/VALIDATION.md) · [기여 기록](CONTRIBUTIONS.md) · [변경 이력](CHANGELOG.md)
+
+기존 라이선스, 소스 출처 및 제3자 고지를 유지한다.
 <!-- ACCESSIBLE_DIAL_README_OVERVIEW_END -->
 
 ## 개요
