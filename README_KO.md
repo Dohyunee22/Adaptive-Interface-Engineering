@@ -170,6 +170,61 @@ releases/independent-v2/  독립 V2
 [아키텍처](docs/ARCHITECTURE.md) · [알고리즘](docs/ALGORITHMS.md) · [디자인 갤러리](docs/portfolio/DESIGN_GALLERY.md) · [웹 개발](docs/portfolio/WEB_ENGINEERING.md) · [실물 진단](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [V2 검증](releases/independent-v2/docs/VALIDATION.md) · [기여 기록](CONTRIBUTIONS.md) · [변경 이력](CHANGELOG.md)
 
 기존 라이선스, 소스 출처 및 제3자 고지를 유지한다.
+<!-- INDUSTRIAL_APPLICATIONS_START -->
+
+## 공학적 역량 및 산업 분야 적용
+
+### 산업별 적용 가능성
+
+| 산업 분야 | 연계 개발 역량 | 관련 직무 |
+| --- | --- | --- |
+| 반도체 IT | MCU 제어, 센서 인터페이스, 상태 머신, 적용 상태 검증, 장애 복구 | 장비 제어 SW, 장비 자동화, 시스템 통합 및 검증 |
+| 모바일 IT | BLE GATT, 임베디드 UI, RGB565 렌더링, 자원 관리 | 임베디드 SW, IoT, 웨어러블 시스템 |
+| 자동차 IT | 회전형 HMI, 입력 검증, 상태 동기화, 통신 장애 처리, SIL | 차량용 HMI, 인포테인먼트 SW, 시스템 검증 |
+| 컴퓨터 시스템 | 모듈형 C++, WebAssembly, 메모리 관리, 펌웨어 아키텍처 | 시스템 SW, 임베디드 펌웨어 |
+| 통신 및 네트워크 | BLE, MQTT, ACK 검증, 세션 관리 | IoT 통신 및 인터페이스 검증 |
+| 제어 및 신호처리 | 각도 샘플링, 입력 필터링, 논리 증분, PWM 제어 | 센서 인터페이스, 제어 SW |
+| 연구개발 | 회귀 시험, 결정론적 Replay, CI, 재현 가능한 빌드 | R&D, SW 검증, 테스트 자동화 |
+
+### 직무 역량 및 검증 근거
+
+| 공학적 역량 | 개발 및 검증 기록 |
+| --- | --- |
+| 렌더링 최적화 | 호스트 시험에서 LCD 전송 호출 225회에서 15회로 감소 |
+| 렌더링 정확성 | RGB565 프레임 260/260 일치 |
+| 입력 처리 | 양방향 회전 입력 1,000회 시험 |
+| 소프트웨어 검증 | 결정론적 가상 이벤트 20,000건 |
+| 통신 시스템 통합 | BLE 호스트 시험 9/9 PASS |
+| 임베디드 개발 | ESP32-S3 및 ESP32 타깃 빌드 기록 |
+| 테스트 자동화 | b8d8eec 기준 GitHub Actions 2개 통과 |
+| 소프트웨어 이식성 | C++ 로직 및 WebAssembly Replay |
+| 시스템 아키텍처 | 입력, 상태, 렌더링, 통신, 출력 모듈 분리 |
+| 형상 관리 | Git, Release 관리 및 SHA-256 검증 |
+
+### 산업 적용 범위
+
+프로젝트에서 수행한 입력 처리, 상태 관리,
+통신 연동, 오류 복구 및 검증 경험은
+산업용 임베디드 시스템, 반도체 장비 제어 SW,
+차량용 인터페이스 및 IoT 시스템 개발에 활용할 수 있다.
+
+반도체 제조 공정 경험, 자동차 기능안전 인증,
+양산 차량 적용 및 네이티브 모바일 앱 개발을
+수행했다는 의미는 아니다.
+
+향후 산업용 통신, 장비 진단 및
+HIL(Hardware-in-the-Loop) 검증으로 확장할 수 있다.
+
+관련 문서:
+[아키텍처](docs/ARCHITECTURE.md) ·
+[알고리즘](docs/ALGORITHMS.md) ·
+[V2 검증](releases/independent-v2/docs/VALIDATION.md)
+
+산업 분야 분류 참고:
+[아주대학교 전자공학과 졸업 후 진로](https://www.ajou.ac.kr/ece/introduction/career.do).
+
+<!-- INDUSTRIAL_APPLICATIONS_END -->
+
 <!-- ACCESSIBLE_DIAL_README_OVERVIEW_END -->
 
 ## 개요

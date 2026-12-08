@@ -175,6 +175,61 @@ releases/independent-v2/  Independent V2
 [Architecture](docs/ARCHITECTURE.md) · [Algorithms](docs/ALGORITHMS.md) · [Design gallery](docs/portfolio/DESIGN_GALLERY.md) · [Web engineering](docs/portfolio/WEB_ENGINEERING.md) · [Hardware diagnostics](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [V2 validation](releases/independent-v2/docs/VALIDATION.md) · [Contributions](CONTRIBUTIONS.md) · [Changelog](CHANGELOG.md)
 
 Existing licenses, source credits and third-party notices apply unchanged.
+<!-- INDUSTRIAL_APPLICATIONS_START -->
+
+## Engineering competencies and industrial applications
+
+### Industrial applications
+
+| Industry | Transferable engineering experience | Related roles |
+| --- | --- | --- |
+| Semiconductor IT | MCU control, sensor interfaces, state machines, output-state verification, fault recovery | Equipment control software, equipment automation, system integration and validation |
+| Mobile IT | BLE GATT, embedded UI, RGB565 rendering, resource-aware firmware | Embedded software, IoT devices and wearable systems |
+| Automotive IT | Rotary HMI, input validation, state synchronization, communication fault handling and SIL | Automotive HMI, infotainment software and system validation |
+| Computer systems | Modular C++, WebAssembly, memory management and firmware architecture | System software and embedded firmware |
+| Communication and networking | BLE, MQTT, ACK validation and session management | IoT communication and interface validation |
+| Control and signal processing | Angle sampling, input filtering, logical increments and PWM control | Sensor interfaces and control software |
+| Research and development | Regression testing, deterministic replay, CI and reproducible builds | R&D, software verification and test automation |
+
+### Engineering competency evidence
+
+| Competency | Recorded evidence |
+| --- | --- |
+| Rendering optimization | 225 to 15 LCD transfer calls in host testing |
+| Rendering correctness | 260/260 RGB565 frame comparisons matched |
+| Input processing | 1,000 bidirectional input trials |
+| Software verification | 20,000 deterministic virtual events |
+| Communication integration | 9/9 BLE host tests passed |
+| Embedded development | ESP32-S3 and ESP32 target build records |
+| Test automation | Two GitHub Actions workflows passed at b8d8eec |
+| Software portability | C++ logic and WebAssembly replay |
+| System architecture | Separation of input, state, rendering, communication and output |
+| Configuration management | Git, release management and SHA-256 verification |
+
+### Application scope
+
+These competencies are transferable to industrial
+embedded systems, equipment software, automotive
+interfaces and connected devices.
+
+The project does not claim semiconductor fabrication
+experience, automotive functional-safety certification,
+production vehicle deployment or native mobile application
+development.
+
+Potential extensions include industrial communication,
+equipment diagnostics and hardware-in-the-loop validation.
+
+References:
+[Architecture](docs/ARCHITECTURE.md) ·
+[Algorithms](docs/ALGORITHMS.md) ·
+[V2 verification](releases/independent-v2/docs/VALIDATION.md)
+
+Industry classification reference:
+[Ajou University — Electrical and Computer Engineering career fields](https://www.ajou.ac.kr/ece/introduction/career.do).
+
+<!-- INDUSTRIAL_APPLICATIONS_END -->
+
 <!-- ACCESSIBLE_DIAL_README_OVERVIEW_END -->
 
 ## Engineering Overview
