@@ -200,6 +200,25 @@ Bosch의 자동차 SiL/HiL 직무는 C++ 기반 임베디드 시스템 통합, �
 - **검증:** [`test_replay.cjs`](releases/independent-v2/sil/tests/test_replay.cjs)는 CSV 유효성, 메뉴 전이, dwell, 샘플 유실 후 복구, 가상 ACK를 검사한다. V2 시험은 서비스 경계 시퀀스 100건, 결정론적 가상 이벤트 20,000건, 16페이지/89개 메뉴 라벨, 조건에 따라 거부되는 동작을 포함한 비조명 메뉴 경로 88개를 기록했다. 샘플 CSV 2개가 기대 결과와 일치했다(통합 비교 기준 97+6행).
 - **활용:** 실제 타깃에 적용하기 전에 상태 전이 및 통신 장애를 가상 환경에서 반복 검증하는 방법으로 응용할 수 있다. CAN, AUTOSAR, 양산 ECU 검증, 정식 HIL 또는 ISO 26262 준수를 구현한 것은 아니다.
 
+### 기업별 직무 연계 및 적용 근거
+
+공개 직무 소개와 프로젝트의 구현·검증 방법을 비교한다. 해당 기업의 근무 경험, 협력 관계, 인증 또는 채용 자격 충족을 의미하지 않는다.
+
+| 기업 / 분야 | 공개 직무 또는 사업 요구 역량 | 프로젝트 근거 및 활용 가능성 |
+| --- | --- | --- |
+| [삼성전자 DS — TSP총괄 S/W 개발](https://www.samsung-dsrecruit.com/recruits/job_intro/testPackage_center/softwareDev.php) | 설비 동작 시퀀스, 임베디드 제어, UI, SW 품질 및 자동화 | 각도 입력 검증, C++ 상태 전이, 요청값·적용 보고값 분리, 양방향 1,000회 시험 및 CI; 설비 조작 인터페이스와 진단 회귀 시험에 응용 |
+| [삼성전자 DS — Foundry 설비기술](https://www.samsung-dsrecruit.com/recruits/job_intro/foundry/constructionTech.php) | 설비 개선, 진단·제어·분석 SW | 오류 분리, 샘플 공백 복구, 반복 시험 및 UART 진단 기록; 장비 장애 분석 방법에 응용하되 공정·수율 개선 실적은 아님 |
+| ASML — 장비 SW | 장비 제어, 통합 및 시험 | C++ 입력 시험과 모듈 분리; 장비 인터페이스 및 제어 SW 검증 방법 |
+| [Apple — Firmware Validation](https://jobs.apple.com/en-us/details/200644917-3401/firmware-validation-engineer) / [Bluetooth Firmware](https://jobs.apple.com/en-us/details/200667156-3543/bluetooth-firmware-engineer-wireless-technologies-ecosystems) | 무선 통합, 저수준 인터페이스, 펌웨어 오류 분석 | 보관된 BLE 호스트 시험 9건, 읽기값 불일치 거부, 세션 복구; 연결 장치 통합 및 검증에 응용하며 Bluetooth 스택 자체 개발은 아님 |
+| [삼성전자 DX — 시스템·미들웨어 SW](https://www.samsung.com/sec/about-us/careers/job-fields/kr/) | 펌웨어, 그래픽스, UI, 네트워크 | RGB565 변경 타일 갱신, 호스트 전송 호출 225→15회, 프레임 260/260 일치; 임베디드 화면 및 장치 통합에 응용 |
+| [현대자동차 — 직무소개](https://talent.hyundai.com/team/introduction.hc) | 인포테인먼트 및 차량 임베디드 SW | 회전형 HMI, 상태·화면 분리, CSV/WASM Replay, 가상 오류 재현; 차량 인터페이스 프로토타입 및 회귀 검증에 응용 |
+| [기아 — 차량 네트워크 품질 검증(과거 채용공고, 사람인)](https://www.saramin.co.kr/zf_user/jobs/view?rec_idx=53635048) | 제어기·네트워크 품질 평가, 테스트 케이스 개발 | BLE 요청·ACK 정합성, 연결 장애 시나리오, 반복 입력 시험; SW 검증 방법에 응용하며 OTA·차량 네트워크 구현은 아님 |
+| [현대모비스 — IVI MCU SW 개발](https://careers.mobis.com/jobs-view?seq=2461) / [IVI 제품 SW 검증](https://careers.mobis.com/jobs-view?seq=4106) | 임베디드 제어기 개발, 사양 기반 기능 평가 | 두 MCU 통합 프로토타입, 경계 시퀀스 100건, 가상 이벤트 20,000건, UI 16페이지; 인터페이스 및 기능 회귀 시험에 응용 |
+| [현대위아 — 2026년 5월 채용 보도자료](https://www.hyundai-wia.com/pr/press_view.asp?flag=CAST&gubun=KO&keyCate=&keyField=&keyIdx=6229&keyWord=&page=1) | 모빌리티 부품 제어, 시스템 개발 및 시험 | 센서 입력 검증, 논리 상태 관리, CSV Replay 및 자동 회귀 시험; 제어 SW 검증 방법에 응용하며 구동계·로봇 운동제어 실적은 아님 |
+| Bosch — 자동차 임베디드 C++ 및 SIL | 임베디드 통합, 시뮬레이션 도구 | 공통 C++ 상태 로직과 WASM Replay; HMI 소프트웨어 회귀 검증 및 장애 재현 |
+
+위 비교의 근거는 아래 공개 V2 소스 및 보관된 통합 시험 기록이다. 장비 전용 통신, 타깃 실시간 성능, 차량 네트워크 및 기능안전 프로세스는 별도 학습·검증이 필요하다. 기아 자료는 과거 채용공고의 제3자 게시본으로 현재 지원 조건은 공식 채용 사이트에서 확인해야 한다. 현대위아 자료는 채용 보도자료이며 개별 직무의 상세 요건을 확정하는 자료는 아니다.
+
 ### 검증 근거 및 재현 경로
 
 | 개발 역량 | 근거 및 재현 경로 | 시험 범위 |
@@ -216,7 +235,7 @@ Bosch의 자동차 SiL/HiL 직무는 C++ 기반 임베디드 시스템 통합, �
 
 ### 산업 직무 참고 자료
 
-2026-12-08 확인한 진출 분야 분류 및 기업 공식 직무 설명이다. 채용 지원 자격 충족, 기업 소속 또는 기업의 인증을 의미하지 않는다.
+진출 분야 분류 및 직무 참고 자료(2026-12-08). 추가 기업별 출처는 위 표에 연결했으며 과거 공고는 현재 모집을 의미하지 않는다. 채용 지원 자격 충족, 기업 소속 또는 기업의 인증을 의미하지 않는다.
 
 - [Ajou University — ECE career fields](https://www.ajou.ac.kr/ece/introduction/career.do)
 - [ASML — Computer science and software engineering](https://www.asml.com/en/careers/technical-fields/computer-science-jobs-software-engineering) · [Embedded Software Engineer](https://www.asml.com/en/careers/find-your-job/embedded-software-engineer-j00352651)

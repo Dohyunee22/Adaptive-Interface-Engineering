@@ -205,6 +205,25 @@ Bosch's automotive SiL/HiL role describes C++, integration, troubleshooting and 
 - **Verification:** [`test_replay.cjs`](releases/independent-v2/sil/tests/test_replay.cjs) checks CSV validation, menu transitions, dwell, sample-loss recovery and virtual ACK. The V2 suite records 100 boundary sequences, 20,000 seeded virtual events, 16 pages/89 labels, and 88 non-Light routes including guarded or rejected actions. Two sample CSV outputs match expected files (97 + 6 rows in the integration comparison).
 - **Application:** Reusing control logic in a virtual test harness permits regression of UI state transitions and communication fault handling before target deployment. The project does not implement CAN, AUTOSAR, production ECU validation, formal HIL or ISO 26262 compliance.
 
+### Company-specific engineering relevance
+
+The following mapping uses published role descriptions as reference points for transferring the project's engineering methods. It does not imply employment, partnership, certification or eligibility.
+
+| Company / field | Published role or activity | Project evidence and potential application |
+| --- | --- | --- |
+| [Samsung Electronics DS — TSP software development](https://www.samsung-dsrecruit.com/recruits/job_intro/testPackage_center/softwareDev.php) | Equipment sequencing, embedded control, UI, software quality and automation | Angle validation and C++ state transitions, requested/applied state separation, 1,000 bidirectional trials and CI; transferable to equipment operator interfaces and diagnostic regression |
+| [Samsung Electronics DS — Foundry equipment engineering](https://www.samsung-dsrecruit.com/recruits/job_intro/foundry/constructionTech.php) | Equipment improvement and diagnostic/control/analysis software | Fault isolation, sample-gap recovery, repeatable tests and UART diagnostic records; transferable to equipment troubleshooting methods, not process or yield improvement evidence |
+| ASML — equipment software | Machine control, integration and testing | Native input tests and modular C++ implementation; equipment interface and control-software verification methods |
+| [Apple — firmware validation](https://jobs.apple.com/en-us/details/200644917-3401/firmware-validation-engineer) / [Bluetooth firmware](https://jobs.apple.com/en-us/details/200667156-3543/bluetooth-firmware-engineer-wireless-technologies-ecosystems) | Wireless integration, embedded interfaces and firmware debugging | Nine archived BLE host cases, readback-mismatch rejection and session recovery; connected-device integration and validation rather than Bluetooth stack implementation |
+| [Samsung Electronics DX — system and middleware software](https://www.samsung.com/sec/about-us/careers/job-fields/kr/) | Firmware, graphics, UI and networking | RGB565 dirty-tile update, 225 to 15 host transfer calls and 260/260 matching frames; embedded display and device-integration methods |
+| [Hyundai Motor — job families](https://talent.hyundai.com/team/introduction.hc) | Infotainment and embedded vehicle software | Rotary HMI, state/view separation, CSV/WASM replay and virtual faults; cockpit interface prototyping and regression |
+| [Kia — vehicle network quality validation (historical recruitment listing, Saramin)](https://www.saramin.co.kr/zf_user/jobs/view?rec_idx=53635048) | Controller/network quality and test-case development | BLE request/ACK consistency, connection-loss scenarios and repeatable virtual input; analogous validation methods, not OTA or vehicle-network implementation |
+| [Hyundai Mobis — IVI MCU software](https://careers.mobis.com/jobs-view?seq=2461) / [IVI software validation](https://careers.mobis.com/jobs-view?seq=4106) | Embedded controller development and specification-based functional evaluation | Two-MCU prototype, 100 boundary sequences, 20,000 deterministic virtual events and 16 UI pages; interface and functional regression methods |
+| [Hyundai WIA — May 2026 recruitment announcement](https://www.hyundai-wia.com/pr/press_view.asp?flag=CAST&gubun=KO&keyCate=&keyField=&keyIdx=6229&keyWord=&page=1) | Mobility component control, system development and testing | Validated sensor input, explicit logical states, CSV replay and automated regression; transferable software validation methods, not drivetrain or robot-motion control experience |
+| Bosch — automotive embedded C++ / SIL | Embedded integration and simulation tooling | Shared C++ state logic and WASM replay; software-only HMI regression and fault reproduction |
+
+The role-specific comparison uses the public V2 code and archived integration records described below. Additional industrial requirements, including equipment-specific protocols, target timing, automotive networks and safety lifecycle processes, remain outside the demonstrated scope. The Kia listing is a third-party reproduction of a historical recruitment posting; check Kia's official recruitment site for current requirements. The Hyundai WIA reference is a recruitment announcement, not a detailed individual job specification.
+
 ### Evidence and reproducibility
 
 | Engineering activity | Evidence / reproducibility | Scope |
@@ -221,7 +240,7 @@ The same development methods also apply to system firmware, communication-interf
 
 ### Industry references
 
-Career-field taxonomy and employer role descriptions consulted on 2026-12-08. The roles are examples of engineering requirements, not claims of eligibility, affiliation or endorsement.
+Career-field taxonomy and role references (2026-12-08). Additional company-specific sources are linked in the table above; historical postings are not current openings. The roles are examples of engineering requirements, not claims of eligibility, affiliation or endorsement.
 
 - [Ajou University — ECE career fields](https://www.ajou.ac.kr/ece/introduction/career.do)
 - [ASML — Computer science and software engineering](https://www.asml.com/en/careers/technical-fields/computer-science-jobs-software-engineering) · [Embedded Software Engineer](https://www.asml.com/en/careers/find-your-job/embedded-software-engineer-j00352651)
