@@ -16,7 +16,11 @@ Rotary-first interaction · Shared firmware logic · Reproducible verification
 <!-- ACCESSIBLE_DIAL_README_OVERVIEW_START -->
 ## 01. Project Overview
 
-An ESP32-based embedded system that brings lighting, audio, ambient context and user services into a single turn-and-dwell interface. Development covers the original C++ state machine and Bauhaus UI, an independent angle-input porting kit, Sender/Receiver integration, LCD and BLE debugging, and offline regression verification.
+Accessible Dial is a rotary embedded interface built with ESP32-S3 and ESP32. Rotation and dwell input control menu navigation, lighting, audio, and local services.
+
+The UI uses a C++ state machine. The Sender and Receiver communicate over BLE. The same UI logic is compiled to WebAssembly for browser simulation and offline CSV replay.
+
+The December 7, 2026 integration included fixes for LCD refresh, BLE communication, RGB output, matrix alignment, and audio playback.
 
 | Implementation | UI coverage | Virtual regression | BLE integration |
 | --- | --- | --- | --- |
@@ -26,14 +30,14 @@ Based on the team's successful physical integration report on December 7, 2026. 
 
 ![Original White Edition UI design](releases/independent-v2/docs/assets/original-ui-board.png)
 
-## 02. Objectives & Design Principles
+## 02. Design objectives
 
-- Consistent rotary-first interaction, minimal screen transitions and clear state feedback.
-- Separation of input processing, UI state, rendering, communication and output responsibilities.
+- Menu navigation and setting changes through rotation and dwell input.
+- Separate modules for input, UI state, rendering, communication, and output.
 - Distinction between requested brightness and receiver-reported application, including link-failure handling.
-- Reproducible offline SIL fault scenarios and regression checks against the original UI.
+- CSV replay and offline SIL tests for UI transitions and fault handling.
 
-## 03. Key Features & Interaction
+## 03. Features and controls
 
 | Feature | Implementation |
 | --- | --- |
@@ -73,11 +77,43 @@ The final BLE route and earlier MQTT/Node-RED development route are maintained s
 | Web / SIL | C++17, WebAssembly, HTML/CSS, JavaScript, Node.js, CSV |
 | Validation | Native C++ regression tests, Python unittest, pixel comparison, SHA-256 |
 
+<!-- ACCESSIBLE_DIAL_CODE_REFERENCE_START -->
+### V2 software modules
+
+| Function / module | Role |
+| --- | --- |
+| `AngleInput::update()` | Validate angle samples and sample continuity |
+| `AnglePort::Adapter::sample()` | Convert recorded angle samples to logical input events |
+| `DialLogic` | Handle rotary increments and setting values |
+| `CalmInput::Gate::filter()` | Filter menu navigation input |
+| `RotaryUI` | Handle menu and editing states |
+| `white_ui_core.h` | White Edition UI state |
+| `white_ui_view.h` | UI view representation |
+| `replayInit()` | Initialize offline replay |
+| `replayAngle()` | Replay recorded angle input |
+| `replayStatus()` / `replayMoved()` | Return tracking and motion state |
+| `replay.cjs` | Read CSV and run WASM replay |
+
+### Final integration dependencies
+
+Versions from the December 7 integration package `platformio.ini` files. These are separate from public SIL dependencies.
+
+| Platform / Library | Version |
+| --- | --- |
+| Espressif32 | 6.9.0 |
+| Adafruit GFX | 1.11.11 |
+| Adafruit GC9A01A | 1.1.1 |
+| Adafruit BusIO | 1.16.2 |
+| NimBLE-Arduino | 1.4.3 |
+| Adafruit IS31FL3731 | 2.0.2 |
+
+<!-- ACCESSIBLE_DIAL_CODE_REFERENCE_END -->
+
 ## 06. Integration & Debugging — December 7, 2026
 
-The independently developed mid-review V2 kit was supplied as a reference for subsequent team development. Shared software was then integrated with the original UI and receiver path. The following summarizes the integration work and its verification.
+I developed and delivered V2 on December 5. On December 7, I integrated the shared software with the original UI and receiver code and made the following fixes.
 
-| Issue / requirement | Engineering improvement | Evidence |
+| Issue | Change | Test result |
 | --- | --- | --- |
 | LCD flicker and redundant refreshes | Previous/current RGB565 strip comparison, grouped dirty-tile transfers, duplicate-frame suppression | 260 pixel-matched frames; zero tiles for unchanged frames |
 | Boot and display recovery | Retained latest snapshot, deferred refresh requests, recovery and game entry/exit handling | LCD worker host regression PASS |
@@ -136,13 +172,13 @@ CSV input contract: `ms,angle,valid`. Output describes logical increments, UI pa
 | Integration, December 7 | Original UI restoration/preservation, shared software integration, LCD stabilization, BLE/output-path debugging and build-error resolution |
 | Final verification | Offline regression and evidence organization; team physical integration confirmation and demonstration |
 
-The public repository focuses on independently developed deliverables and documentation of individual integration work. This does not imply that the complete team integration source is included in the public independent SIL.
+The public SIL contains independent development code and test records. The final team integration package is archived separately.
 
-## 10. Engineering Outcomes & Current Status
+## 10. Implementation status
 
-The development separated input and UI concerns from rendering and communication, then compared behavior before and after changes through reproducible tests. The central outcomes are preserved interaction semantics, more efficient rendering, consistent communication state and improved fault recovery. Successful physical integration is based on the team's report; instrumented and device-specific measurements remain separate.
+The team reported successful hardware integration on December 7. Optical, electrical, acoustic, and active haptic measurements remain separate test items.
 
-## 11. Evidence & License
+## 11. Test records and license
 
 See the [V2 validation documentation](releases/independent-v2/docs/VALIDATION.md). Integration evidence is recorded in the December 7 archived package: `DEMO_KR.md`, `DEMO_UI_TEST_RESULTS.txt`, `DEMO_BLE_TEST_RESULTS.txt` and user-supplied build records. Existing licenses and third-party notices remain unchanged.
 

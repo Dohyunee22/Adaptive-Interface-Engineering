@@ -11,7 +11,11 @@ ESP32-S3 · ESP32 · C++ · WebAssembly · MQTT
 <!-- ACCESSIBLE_DIAL_README_OVERVIEW_START -->
 ## 01. 프로젝트 개요
 
-회전 및 정지(dwell) 중심의 단일 인터페이스에서 조명, 음향, 환경 정보와 사용자 서비스를 제어하는 ESP32 기반 임베디드 시스템이다. 원본 C++ 상태 머신과 바우하우스 UI를 설계하고, 독립 입력 포팅 키트 개발, Sender/Receiver 통합, LCD 및 BLE 디버깅, 오프라인 회귀 검증을 수행하였다.
+ESP32-S3와 ESP32를 사용한 회전형 임베디드 인터페이스이다. 다이얼 회전과 정지(dwell) 동작으로 메뉴 탐색, 조명 밝기 조절, 음향 및 사용자 서비스를 제어한다.
+
+UI는 C++ 상태 머신으로 구성하고 Sender와 Receiver는 BLE로 연결한다. 같은 UI 로직을 WebAssembly로 컴파일하여 브라우저 시뮬레이션과 CSV 기반 오프라인 시험에 사용한다.
+
+2026-12-07 최종 통합 과정에서 LCD 갱신, BLE 통신, RGB 출력, Matrix 위치 보정 및 음향 재생 관련 오류를 수정했다.
 
 | 구현 상태 | UI | 가상 입력 시험 | BLE 통합 시험 |
 | --- | --- | --- | --- |
@@ -21,12 +25,12 @@ ESP32-S3 · ESP32 · C++ · WebAssembly · MQTT
 
 ![원본 White Edition UI 디자인](releases/independent-v2/docs/assets/original-ui-board.png)
 
-## 02. 개발 목적 및 설계 원칙
+## 02. 설계 목적
 
-- 회전 중심의 일관된 조작 체계, 최소한의 화면 전환과 명확한 상태 피드백.
-- 입력 처리, UI 상태, 렌더링, 통신 및 출력 모듈의 책임 분리.
+- 다이얼 회전 및 정지 입력으로 메뉴 탐색과 설정값 변경.
+- 입력 처리, UI 상태, 렌더링, 통신 및 출력 모듈 분리.
 - 밝기 요청값과 수신기 적용 보고값의 구분 및 연결 장애 대응.
-- 독립 SIL에서 예외 상황을 재현하고 원본 UI와 통합판의 회귀 여부를 검증.
+- CSV Replay 및 오프라인 SIL로 UI 상태 전환과 오류 처리 시험.
 
 ## 03. 주요 기능 및 조작
 
@@ -68,11 +72,43 @@ flowchart LR
 | Web / SIL | C++17, WebAssembly, HTML/CSS, JavaScript, Node.js, CSV |
 | Validation | native C++ 회귀, Python unittest, 픽셀 비교, SHA-256 |
 
-## 06. 통합 및 디버깅 — 2026-12-07
+<!-- ACCESSIBLE_DIAL_CODE_REFERENCE_START -->
+### V2 소프트웨어 모듈
 
-중간 점검 독립 V2를 팀 후속 개발의 참조로 제공하고, 공유된 소프트웨어를 기존 UI 및 수신기 경로와 통합하였다. 다음은 통합 과정에서 수행한 수정 및 검증 결과이다.
+| 함수 / 모듈 | 역할 |
+| --- | --- |
+| `AngleInput::update()` | 각도 입력 유효성 및 연속성 검사 |
+| `AnglePort::Adapter::sample()` | 각도 기록을 논리 입력 이벤트로 변환 |
+| `DialLogic` | 회전 증분 및 설정값 처리 |
+| `CalmInput::Gate::filter()` | 메뉴 탐색 입력 제한 |
+| `RotaryUI` | 메뉴 및 편집 상태 전환 |
+| `white_ui_core.h` | White Edition UI 상태 관리 |
+| `white_ui_view.h` | UI 화면 표현 |
+| `replayInit()` | 오프라인 재생 초기화 |
+| `replayAngle()` | 기록된 각도 입력 재생 |
+| `replayStatus()` / `replayMoved()` | 입력 추적 상태 및 움직임 판정 반환 |
+| `replay.cjs` | CSV 입력 및 WASM 재생 |
 
-| 문제 / 요구 | 개선 내용 | 확인 결과 |
+### 최종 통합본 라이브러리 버전
+
+12월 7일 통합본의 `platformio.ini` 설정 기준이다. 공개 SIL의 설치 의존성과는 별개이다.
+
+| Platform / Library | Version |
+| --- | --- |
+| Espressif32 | 6.9.0 |
+| Adafruit GFX | 1.11.11 |
+| Adafruit GC9A01A | 1.1.1 |
+| Adafruit BusIO | 1.16.2 |
+| NimBLE-Arduino | 1.4.3 |
+| Adafruit IS31FL3731 | 2.0.2 |
+
+<!-- ACCESSIBLE_DIAL_CODE_REFERENCE_END -->
+
+## 06. 통합 및 디버깅 (2026-12-07)
+
+12월 5일 단독 개발한 V2를 팀에 전달했다. 12월 7일 공유 소프트웨어를 기존 UI 및 Receiver 코드와 통합하고 다음 항목을 수정했다.
+
+| 문제 | 수정 내용 | 시험 결과 |
 | --- | --- | --- |
 | LCD 깜빡임·불필요한 갱신 | 이전/현재 RGB565 스트립 비교, 변경 타일 묶음 전송, 동일 프레임 전송 생략 | 260 프레임 픽셀 일치; 동일 프레임 0 타일 전송 |
 | 부팅·화면 복귀 | 최신 스냅샷 보존, 지연 갱신 요청 유지, 오류 복구 및 게임 진입/이탈 처리 | LCD worker 호스트 회귀 PASS |
@@ -119,7 +155,7 @@ bash test.sh
 node replay.cjs samples/synthetic_wrap_degrees.csv degrees normal
 ```
 
-CSV 입력 계약: `ms,angle,valid`. 출력은 논리 증분, UI 페이지, 요청/가상 적용 상태 및 서비스 상태를 나타낸다. 위 명령은 실제 장치 없이 실행하는 소프트웨어 검증이다. [온라인 Virtual Lab](https://accessible-dial-white.netlify.app/)은 기존 배포 주소이며 최신 배포 상태는 별도 확인 대상이다.
+CSV 입력 형식: `ms,angle,valid`. 출력은 논리 증분, UI 페이지, 요청/가상 적용 상태 및 서비스 상태를 나타낸다. 위 명령은 실제 장치 없이 실행하는 소프트웨어 검증이다. [온라인 Virtual Lab](https://accessible-dial-white.netlify.app/)은 기존 배포 주소이며 최신 배포 상태는 별도 확인 대상이다.
 
 ## 09. 개발 이력 및 개인 기여
 
@@ -131,13 +167,13 @@ CSV 입력 계약: `ms,angle,valid`. 출력은 논리 증분, UI 페이지, 요�
 | 2026-12-07 통합 | 기존 UI 복원·유지, 공유 소프트웨어 병합, LCD 안정화, BLE 및 출력 경로 수정, 컴파일 오류 해결 |
 | 최종 검증 | 오프라인 회귀와 로그 정리, 팀 실물 통합 확인 및 시연 |
 
-공개 저장소는 개인 개발 산출물 및 통합 과정에서 수행한 작업의 설명을 중심으로 구성한다. 팀 통합본의 소스 자체가 공개 독립 SIL에 포함된다는 의미는 아니다.
+공개 SIL에는 개인 개발 코드와 검증 자료를 수록한다. 최종 팀 통합본은 별도 보관한다.
 
-## 10. 구현 의의 및 현재 상태
+## 10. 구현 상태
 
-입력과 UI, 렌더링과 통신의 결합 문제를 분리하고, 재현 가능한 테스트로 변경 전후의 동작을 비교하였다. 원본 UX를 유지하면서 렌더링 효율, 통신 상태 일관성 및 장애 복구를 개선한 것이 핵심 개발 성과이다. 하드웨어 통합 성공은 팀 확인에 근거하며, 물리 계측 및 장치별 정량 평가를 별도로 구분한다.
+12월 7일 실물 연동 성공을 팀에서 확인했다. 광량, 전기 파형, 음압 등의 계측과 능동 햅틱 시험은 별도 검증 항목이다.
 
-## 11. 근거 및 라이선스
+## 11. 시험 기록 및 라이선스
 
 독립 V2 검증 기록은 [V2 문서](releases/independent-v2/docs/VALIDATION.md)를 참고한다. 통합 결과의 근거는 2026-12-07 보관본의 `DEMO_KR.md`, `DEMO_UI_TEST_RESULTS.txt`, `DEMO_BLE_TEST_RESULTS.txt` 및 사용자 빌드 기록이다. 기존 라이선스와 제3자 고지는 그대로 유지한다.
 
