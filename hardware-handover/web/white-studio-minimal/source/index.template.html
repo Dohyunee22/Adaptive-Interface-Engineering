@@ -95,78 +95,84 @@
 /* AD-CONTRIBUTIONS */
 .ad-contributions {
   display:grid;
-  grid-template-columns:1.65fr 1fr;
-  gap:24px;
-  padding:24px 0;
+  grid-template-columns:1fr 1fr;
+  gap:18px 28px;
   margin:0 0 20px;
+  padding:20px 0;
   border-top:1px solid #222;
   border-bottom:1px solid #c9c5b9;
 }
+.ad-contribution-heading {
+  grid-column:1/-1;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  gap:8px;
+  padding-bottom:14px;
+  border-bottom:1px solid #c9c5b9;
+  color:#69675e;
+  font-size:10px;
+  letter-spacing:1px;
+}
 .ad-contribution {
   position:relative;
-  padding:0 16px 0 20px;
+  padding:0 12px 0 17px;
   min-width:0;
   overflow-wrap:anywhere;
 }
 .ad-contribution::before {
   content:"";
   position:absolute;
-  top:4px;
   left:0;
-  width:9px;
-  height:9px;
+  top:5px;
+  width:7px;
+  height:7px;
   background:#254ba3;
 }
 .ad-haptic::before {
   background:#c93424;
   border-radius:50%;
 }
-.ad-haptic {
-  border-left:1px solid #c9c5b9;
-  padding-left:32px;
-}
-.ad-haptic::before {
-  left:15px;
+.ad-name {
+  display:block;
+  margin:0 0 7px;
+  font-size:15px;
+  font-weight:600;
+  letter-spacing:.5px;
+  color:#222;
 }
 .ad-role {
   display:block;
-  font:10px/1.6 ui-monospace,SFMono-Regular,monospace;
-  letter-spacing:1.3px;
-  color:#69675e;
-}
-.ad-name {
-  display:block;
-  margin:10px 0 4px;
-  font-size:25px;
-  font-weight:700;
-  letter-spacing:-1px;
-  color:#1c1c1b;
-}
-.ad-affiliation {
-  display:block;
   margin-bottom:12px;
-  font-size:11px;
   color:#69675e;
+  font:9px/1.6 ui-monospace,monospace;
+  letter-spacing:1px;
 }
 .ad-contribution p {
-  font-size:12px;
-  line-height:1.7;
   margin:3px 0;
   color:#42413c;
+  font-size:11px;
+  line-height:1.65;
+}
+.ad-haptic {
+  border-left:1px solid #c9c5b9;
+  padding-left:28px;
+}
+.ad-haptic::before {
+  left:12px;
 }
 @media(max-width:760px) {
   .ad-contributions {
     grid-template-columns:1fr;
-    gap:20px;
   }
   .ad-haptic {
     border-left:0;
     border-top:1px solid #c9c5b9;
-    padding:16px 0 0 20px;
+    padding:16px 0 0 17px;
   }
   .ad-haptic::before {
     left:0;
-    top:20px;
+    top:21px;
   }
 }
 /* /AD-CONTRIBUTIONS */
@@ -204,36 +210,32 @@
 </section><!-- /AD-HARDWARE-MILESTONE -->
 
 <!-- AD-CONTRIBUTIONS -->
-<section class="ad-contributions" aria-label="프로젝트 기여자">
+<section class="ad-contributions"
+         aria-label="프로젝트 기여자">
+
+  <div class="ad-contribution-heading">
+    <span>DESIGN &amp; ENGINEERING / 2026</span>
+    <span lang="ko">아주대학교 전자공학과</span>
+  </div>
 
   <div class="ad-contribution ad-design">
-    <span class="ad-role">
-      01 / DESIGN &amp; SYSTEM ENGINEERING
-    </span>
     <strong class="ad-name">김도현</strong>
-    <span class="ad-affiliation">아주대학교 전자공학과</span>
-    <p>
-      Concept Development · System Architecture · UI/UX
-    </p>
-    <p>
-      C++ Firmware · State Machine · Angle Input Adapter
-    </p>
-    <p>
-      BLE / MQTT · System Integration · Web / SIL
-    </p>
-    <p>
-      Debugging · Optimization · Validation · Documentation
-    </p>
+    <span class="ad-role">DESIGN &amp; SYSTEM ENGINEERING</span>
+    <p>Concept Development</p>
+    <p>Architecture · UI/UX</p>
+    <p>C++ Firmware · State Machine</p>
+    <p>Angle Input Adapter · BLE · MQTT</p>
+    <p>Web · SIL · System Integration</p>
+    <p>Debugging · Optimization · Validation</p>
+    <p>Technical Documentation</p>
   </div>
 
   <div class="ad-contribution ad-haptic">
-    <span class="ad-role">
-      02 / ORIGINAL IDEA &amp; HAPTIC HARDWARE
-    </span>
     <strong class="ad-name">윤태건</strong>
-    <p>초기 아이디어 제안</p>
-    <p>모터 기반 햅틱 진동 구현</p>
-    <p>회전 각도 감지 및 제어 구현</p>
+    <span class="ad-role">CONCEPT &amp; HAPTIC HARDWARE</span>
+    <p>Original Idea</p>
+    <p>Motor Haptic Feedback</p>
+    <p>Angle Sensing &amp; Control</p>
   </div>
 
 </section>
