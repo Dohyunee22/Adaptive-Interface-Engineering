@@ -24,3 +24,82 @@ This is a team project. This portfolio focuses on the repository author's indepe
 
 Independent V2 evidence: 19 archived source hashes matched, 1,000 bidirectional input trials, 20,000 virtual events, and 16 UI pages / 89 menu labels. Software tests and physical verification are reported separately.
 <!-- ACCESSIBLE_DIAL_INTEGRATION_HISTORY_END -->
+
+<!-- AD-INDIVIDUAL-CONTRIBUTIONS-START -->
+## Project Contributors
+
+**Department of Electrical and Computer Engineering, Ajou University**
+
+### Dohyeon Kim (김도현)
+
+Design & System Engineering
+
+- Product concept development and functional planning
+- System architecture and software module design
+- Bauhaus White Edition UI/UX and interaction design
+- C++ firmware and UI state machine
+- Angle input adapter and logical input processing
+- BLE, MQTT and Node-RED integration
+- Web interface, WebAssembly and SIL development
+- Sender/Receiver software integration
+- LCD rendering optimization and system debugging
+- Regression testing and validation
+- GitHub, CI, web deployment and technical documentation
+
+### Taegeon Yoon (윤태건)
+
+Original Concept & Haptic Hardware
+
+- Initial project idea
+- Motor-based haptic feedback implementation
+- Physical rotary angle sensing and control
+
+### Contribution Scope
+
+Physical angle sensing and motor-based haptic implementation
+are distinguished from software input processing, interface
+design, state management and system integration.
+
+These roles describe the reported individual contributions.
+Existing source credits, licenses and third-party notices
+remain applicable.
+
+---
+
+## 프로젝트 기여자
+
+**아주대학교 전자공학과**
+
+### 김도현
+
+Design & System Engineering
+
+- 제품 콘셉트 구체화 및 기능 기획
+- 시스템 아키텍처 구상 및 소프트웨어 모듈 설계
+- 바우하우스 White Edition UI/UX 및 인터랙션 디자인
+- C++ 펌웨어 및 UI 상태 머신 개발
+- 각도 입력 어댑터 및 논리 입력 처리
+- BLE, MQTT 및 Node-RED 연동
+- 웹 인터페이스, WebAssembly 및 SIL 개발
+- Sender/Receiver 소프트웨어 통합
+- LCD 렌더링 최적화 및 시스템 디버깅
+- 회귀 시험 및 검증
+- GitHub, CI, 웹 배포 및 기술 문서화
+
+### 윤태건
+
+Original Concept & Haptic Hardware
+
+- 초기 아이디어 제안
+- 모터 기반 햅틱 진동 구현
+- 물리적 회전 각도 감지 및 제어 구현
+
+### 기여 범위 구분
+
+물리적 각도 감지 및 모터 기반 햅틱 구현과
+소프트웨어 입력 처리, 인터페이스 설계,
+상태 관리 및 시스템 통합을 구분한다.
+
+상기 내용은 보고된 개인별 수행 범위를 명시한 것이며,
+기존 소스의 저작권 표기, 라이선스 및 제3자 고지는 유지한다.
+<!-- AD-INDIVIDUAL-CONTRIBUTIONS-END -->

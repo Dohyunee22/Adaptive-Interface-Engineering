@@ -23,6 +23,45 @@ Accessible Dial은 조명, 음향 및 사용자 서비스를 제어하는 회전
 
 ![White Edition UI 디자인](releases/independent-v2/docs/assets/original-ui-board.png)
 
+<!-- AD-INDIVIDUAL-CONTRIBUTIONS-START -->
+## 프로젝트 기여자
+
+**아주대학교 전자공학과**
+
+### 김도현
+
+Design & System Engineering
+
+- 제품 콘셉트 구체화 및 기능 기획
+- 시스템 아키텍처 구상 및 소프트웨어 모듈 설계
+- 바우하우스 White Edition UI/UX 및 인터랙션 디자인
+- C++ 펌웨어 및 UI 상태 머신 개발
+- 각도 입력 어댑터 및 논리 입력 처리
+- BLE, MQTT 및 Node-RED 연동
+- 웹 인터페이스, WebAssembly 및 SIL 개발
+- Sender/Receiver 소프트웨어 통합
+- LCD 렌더링 최적화 및 시스템 디버깅
+- 회귀 시험 및 검증
+- GitHub, CI, 웹 배포 및 기술 문서화
+
+### 윤태건
+
+Original Concept & Haptic Hardware
+
+- 초기 아이디어 제안
+- 모터 기반 햅틱 진동 구현
+- 물리적 회전 각도 감지 및 제어 구현
+
+### 기여 범위 구분
+
+물리적 각도 감지 및 모터 기반 햅틱 구현과
+소프트웨어 입력 처리, 인터페이스 설계,
+상태 관리 및 시스템 통합을 구분한다.
+
+상기 내용은 보고된 개인별 수행 범위를 명시한 것이며,
+기존 소스의 저작권 표기, 라이선스 및 제3자 고지는 유지한다.
+<!-- AD-INDIVIDUAL-CONTRIBUTIONS-END -->
+
 ## 디버깅 및 설계 판단
 
 ### 1. LCD 갱신
