@@ -175,81 +175,11 @@ releases/independent-v2/  Independent V2
 [Architecture](docs/ARCHITECTURE.md) · [Algorithms](docs/ALGORITHMS.md) · [Design gallery](docs/portfolio/DESIGN_GALLERY.md) · [Web engineering](docs/portfolio/WEB_ENGINEERING.md) · [Hardware diagnostics](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [V2 validation](releases/independent-v2/docs/VALIDATION.md) · [Contributions](CONTRIBUTIONS.md) · [Changelog](CHANGELOG.md)
 
 Existing licenses, source credits and third-party notices apply unchanged.
-<!-- INDUSTRIAL_APPLICATIONS_START -->
-
-## Engineering competencies and industrial applications
-
-The project is an embedded HMI prototype. The comparisons below relate its implemented software and verification methods to industrial engineering tasks, rather than claiming experience with production equipment or vehicles.
-
-### Semiconductor IT — equipment control and validation
-
-Samsung Electronics DS's TSP software development and Foundry equipment engineering descriptions cover equipment sequencing, embedded control, diagnostic software and automation. ASML's equipment software roles cover machine control, sensor-related software, integration and target/unit testing. The corresponding project problem was maintaining valid control state when sensor input or device communication became unreliable.
-
-- **Implementation:** [`AngleInput::update()`](releases/independent-v2/sil/include/angle_input.h) and [`AnglePort::Adapter::sample()`](releases/independent-v2/sil/include/angle_port.h) validate 12-bit input (0–4095), reject invalid samples, and reset tracking after gaps exceeding 100 ms or changes in mode, profile or direction. [`DialLogic`](releases/independent-v2/sil/include/dial_logic.h) handles circular wraparound, rejects ambiguous 180-degree steps and accumulates fractional increments.
-- **Verification:** [`test_adapter.cpp`](releases/independent-v2/sil/tests/test_adapter.cpp) covers positive and negative wraparound, invalid samples, 101 ms gaps, half-turn ambiguity, profile transitions and unsigned clock rollover. The recorded suite passed 1,000 bidirectional trials.
-- **Application — Samsung DS / ASML:** For Samsung DS TSP software development, the input/state separation and requested/applied-state checks are transferable to equipment command sequencing, operator panels and automated regression. For Foundry equipment engineering, sample-gap recovery and diagnostic logs illustrate a method for isolating control and communication faults. For ASML, the modular C++ adapter and native tests illustrate sensor-interface development and software verification. These are transferable methods, not semiconductor process expertise, yield improvement, precision stage control or production equipment qualification.
-
-### Mobile IT — embedded firmware and connected-device validation
-
-Apple's firmware validation and Bluetooth firmware roles cover low-level hardware interfaces, wireless connectivity and integration troubleshooting. Samsung Electronics DX's system and middleware software job description includes firmware, graphics, UI and networking. The project addresses related problems through peripheral integration, display updates and communication-state validation in a two-MCU prototype.
-
-- **Communication:** The December 7 integration separates requested brightness from receiver-reported application. The archived nine-case BLE host suite tests PWM polarity and readback mismatch, optional sensor/Matrix paths, session expiry and audio gating. A mismatched PWM readback must not produce a successful ACK.
-- **Display:** Grouping adjacent changed 16×16 RGB565 tiles reduced full boot-frame host transfer calls from 225 to 15 (93.3% fewer). All 260 buffered frames matched a fresh reference; unchanged frames transmitted zero tiles. A separate original-renderer comparison recorded 193 passes.
-- **Application — Apple / Samsung DX:** For Apple firmware validation, the nine BLE host cases and rejection of mismatched readback illustrate peripheral integration and wireless fault-reproduction methods. For Samsung DX system and middleware software, dirty-tile rendering and reference-frame comparison illustrate resource-aware display updates and correctness-preserving optimization. Both methods can support connected devices and wearable interfaces. These results are not Bluetooth stack development, RF characterization, measured display latency or mobile OS application development.
-
-### Automotive IT — HMI and software-in-the-loop validation
-
-Hyundai Motor's job families include infotainment and embedded vehicle software. Kia's historical vehicle-network quality role covers controller/network validation and test-case development. Hyundai Mobis's IVI MCU software and validation roles cover embedded controller development and specification-based evaluation; Hyundai WIA's May 2026 recruitment announcement includes mobility component control, system development and testing. Bosch's automotive SiL/HiL role covers C++, embedded integration and simulation tooling. The prototype provides a software-only test environment for related HMI state transitions and interface faults.
-
-- **Implementation:** [`white_ui_core.h`](releases/independent-v2/sil/simulation/include/white_ui_core.h) separates UI state from angle input; [`white_ui_view.h`](releases/independent-v2/sil/simulation/include/white_ui_view.h) represents the view. [`replay_bridge.cpp`](releases/independent-v2/sil/simulation/replay_bridge.cpp) and [`replay.cjs`](releases/independent-v2/sil/replay.cjs) expose logical input and UI state through WASM and CSV replay.
-- **Verification:** [`test_replay.cjs`](releases/independent-v2/sil/tests/test_replay.cjs) checks CSV validation, menu transitions, dwell, sample-loss recovery and virtual ACK. The V2 suite records 100 boundary sequences, 20,000 seeded virtual events, 16 pages/89 labels, and 88 non-Light routes including guarded or rejected actions. Two sample CSV outputs match expected files (97 + 6 rows in the integration comparison).
-- **Application — Hyundai Motor / Kia / Hyundai Mobis / Hyundai WIA / Bosch:** Hyundai Motor: rotary HMI state/view separation and virtual replay can support cockpit interface prototyping. Kia: request/ACK consistency and connection-loss scenarios illustrate repeatable network-quality test design, not vehicle-network implementation. Hyundai Mobis: the two-MCU integration and 100 boundary sequences illustrate functional testing of embedded interfaces. Hyundai WIA: sensor-input validation and explicit state transitions illustrate component-control software verification methods, not drivetrain or robot-motion control. Bosch: shared C++ logic, WASM replay and deterministic regression illustrate software-in-the-loop methods. The project does not implement CAN, AUTOSAR, production ECU validation, formal HIL or ISO 26262 compliance.
-
-### Company-specific engineering relevance
-
-The following mapping uses published role descriptions as reference points for transferring the project's engineering methods. It does not imply employment, partnership, certification or eligibility.
-
-| Company / field | Published role or activity | Project evidence and potential application |
-| --- | --- | --- |
-| [Samsung Electronics DS — TSP software development](https://www.samsung-dsrecruit.com/recruits/job_intro/testPackage_center/softwareDev.php) | Equipment sequencing, embedded control, UI, software quality and automation | Angle validation and C++ state transitions, requested/applied state separation, 1,000 bidirectional trials and CI; transferable to equipment operator interfaces and diagnostic regression |
-| [Samsung Electronics DS — Foundry equipment engineering](https://www.samsung-dsrecruit.com/recruits/job_intro/foundry/constructionTech.php) | Equipment improvement and diagnostic/control/analysis software | Fault isolation, sample-gap recovery, repeatable tests and UART diagnostic records; transferable to equipment troubleshooting methods, not process or yield improvement evidence |
-| ASML — equipment software | Machine control, integration and testing | Native input tests and modular C++ implementation; equipment interface and control-software verification methods |
-| [Apple — firmware validation](https://jobs.apple.com/en-us/details/200644917-3401/firmware-validation-engineer) / [Bluetooth firmware](https://jobs.apple.com/en-us/details/200667156-3543/bluetooth-firmware-engineer-wireless-technologies-ecosystems) | Wireless integration, embedded interfaces and firmware debugging | Nine archived BLE host cases, readback-mismatch rejection and session recovery; connected-device integration and validation rather than Bluetooth stack implementation |
-| [Samsung Electronics DX — system and middleware software](https://www.samsung.com/sec/about-us/careers/job-fields/kr/) | Firmware, graphics, UI and networking | RGB565 dirty-tile update, 225 to 15 host transfer calls and 260/260 matching frames; embedded display and device-integration methods |
-| [Hyundai Motor — job families](https://talent.hyundai.com/team/introduction.hc) | Infotainment and embedded vehicle software | Rotary HMI, state/view separation, CSV/WASM replay and virtual faults; cockpit interface prototyping and regression |
-| [Kia — vehicle network quality validation (historical recruitment listing, Saramin)](https://www.saramin.co.kr/zf_user/jobs/view?rec_idx=53635048) | Controller/network quality and test-case development | BLE request/ACK consistency, connection-loss scenarios and repeatable virtual input; analogous validation methods, not OTA or vehicle-network implementation |
-| [Hyundai Mobis — IVI MCU software](https://careers.mobis.com/jobs-view?seq=2461) / [IVI software validation](https://careers.mobis.com/jobs-view?seq=4106) | Embedded controller development and specification-based functional evaluation | Two-MCU prototype, 100 boundary sequences, 20,000 deterministic virtual events and 16 UI pages; interface and functional regression methods |
-| [Hyundai WIA — May 2026 recruitment announcement](https://www.hyundai-wia.com/pr/press_view.asp?flag=CAST&gubun=KO&keyCate=&keyField=&keyIdx=6229&keyWord=&page=1) | Mobility component control, system development and testing | Validated sensor input, explicit logical states, CSV replay and automated regression; transferable software validation methods, not drivetrain or robot-motion control experience |
-| Bosch — automotive embedded C++ / SIL | Embedded integration and simulation tooling | Shared C++ state logic and WASM replay; software-only HMI regression and fault reproduction |
-
-The role-specific comparison uses the public V2 code and archived integration records described below. Additional industrial requirements, including equipment-specific protocols, target timing, automotive networks and safety lifecycle processes, remain outside the demonstrated scope. The Kia listing is a third-party reproduction of a historical recruitment posting; check Kia's official recruitment site for current requirements. The Hyundai WIA reference is a recruitment announcement, not a detailed individual job specification.
-
-### Evidence and reproducibility
-
-| Engineering activity | Evidence / reproducibility | Scope |
-| --- | --- | --- |
-| Input and state logic | [Native test](releases/independent-v2/sil/tests/test_adapter.cpp), [replay test](releases/independent-v2/sil/tests/test_replay.cjs), [test runner](releases/independent-v2/sil/test.sh) | Public V2 software tests |
-| Source-built simulation | [Build script](releases/independent-v2/sil/build.sh), [V2 validation](releases/independent-v2/docs/VALIDATION.md) | Public source and reference output comparison |
-| Automated verification | [Angle CI](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47955630609), [SIL and browser CI](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47955630639) | Both passed at `b8d8eec` on 2026-12-08 |
-| LCD optimization and BLE integration | `DEMO_UI_TEST_RESULTS.txt`, `DEMO_BLE_TEST_RESULTS.txt` | Archived December 7 host evidence; not all integration source is public |
-| Embedded target resources | `MAC_UI_BUILD_EVIDENCE.txt`: ESP32-S3 RAM 80,340/327,680 B (24.5%); flash 1,059,569/1,966,080 B (53.9%) | Supplied build record; not runtime worst-case resource measurement |
-
-Reproduce the public V2 tests using the build and test commands in [Run the public SIL](#run-the-public-sil). See [architecture](docs/ARCHITECTURE.md), [algorithms](docs/ALGORITHMS.md) and the [validation record](validation/VALIDATION.md). The integration log results are separate from public V2 CI; overlapping test counts are not added. Hardware operation was reported successful on December 7; instrumented reliability and active motor/FOC remain outside the verified scope.
-
-The same development methods also apply to system firmware, communication-interface testing, sensor data processing and R&D test automation. Further study could focus on industrial protocols, timing measurements, target fault injection and HIL; these are proposed extensions, not completed work.
-
-### Industry references
-
-Career-field taxonomy and role references (2026-12-08). Additional company-specific sources are linked in the table above; historical postings are not current openings. The roles are examples of engineering requirements, not claims of eligibility, affiliation or endorsement.
-
-- [Ajou University — ECE career fields](https://www.ajou.ac.kr/ece/introduction/career.do)
-- [ASML — Computer science and software engineering](https://www.asml.com/en/careers/technical-fields/computer-science-jobs-software-engineering) · [Embedded Software Engineer](https://www.asml.com/en/careers/find-your-job/embedded-software-engineer-j00352651)
-- [Apple — Firmware Validation Engineer](https://jobs.apple.com/en-us/details/200644917-3401/firmware-validation-engineer)
-- [Bosch — Automotive SiL/HiL Embedded C++ Engineer](https://jobs.smartrecruiters.com/BoschGroup/744000154641689--epm-sil-hil-embedded-engineer-c-joining-bonus-)
-
-<!-- INDUSTRIAL_APPLICATIONS_END -->
-
 <!-- ACCESSIBLE_DIAL_README_OVERVIEW_END -->
+
+---
+
+> The following sections record earlier development stages. MQTT architecture and previously unverified items describe those stages; see the overview above for the final BLE integration scope.
 
 ## Engineering Overview
 

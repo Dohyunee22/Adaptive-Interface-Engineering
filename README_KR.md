@@ -170,81 +170,11 @@ releases/independent-v2/  독립 V2
 [아키텍처](docs/ARCHITECTURE.md) · [알고리즘](docs/ALGORITHMS.md) · [디자인 갤러리](docs/portfolio/DESIGN_GALLERY.md) · [웹 개발](docs/portfolio/WEB_ENGINEERING.md) · [실물 진단](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [V2 검증](releases/independent-v2/docs/VALIDATION.md) · [기여 기록](CONTRIBUTIONS.md) · [변경 이력](CHANGELOG.md)
 
 기존 라이선스, 소스 출처 및 제3자 고지를 유지한다.
-<!-- INDUSTRIAL_APPLICATIONS_START -->
-
-## 공학적 역량 및 산업 분야 적용
-
-본 프로젝트는 회전형 임베디드 HMI 프로토타입이다. 산업 현장의 직무 요구 역량을 실제 구현 코드 및 검증 방법과 비교하며, 양산 장비나 차량 개발 경험과 구분한다.
-
-### 반도체 IT — 장비 제어 SW 및 검증
-
-삼성전자 DS부문의 TSP총괄 S/W 개발 및 Foundry 설비기술 직무는 설비 동작 시퀀스, 임베디드 제어, 진단 소프트웨어 및 자동화를 다룬다. ASML의 장비 소프트웨어 직무는 장비 제어, 센서 관련 소프트웨어, 시스템 통합, 단위 시험 및 타깃 시험을 다룬다. 본 프로젝트에서는 센서 입력이나 장치 통신이 불안정할 때 제어 상태의 일관성을 유지하는 문제를 해결했다.
-
-- **구현:** [`AngleInput::update()`](releases/independent-v2/sil/include/angle_input.h)와 [`AnglePort::Adapter::sample()`](releases/independent-v2/sil/include/angle_port.h)는 12비트 입력 범위(0–4095), 유효 여부를 검사하고 100ms 초과 공백 또는 모드·프로파일·방향 변경 시 추적 기준을 재설정한다. [`DialLogic`](releases/independent-v2/sil/include/dial_logic.h)은 각도 랩어라운드, 180° 방향 모호성 거부, 잔여 각도 누적을 처리한다.
-- **검증:** [`test_adapter.cpp`](releases/independent-v2/sil/tests/test_adapter.cpp)는 양방향 랩어라운드, 잘못된 샘플, 101ms 공백, 반회전 모호성, 프로파일 변경 및 정수형 시간 카운터 롤오버를 시험한다. 양방향 입력 1,000회가 통과했다.
-- **활용 — 삼성전자 DS·ASML:** 삼성전자 TSP S/W 개발에는 입력과 상태 전이의 분리, 요청값·적용 보고값 검증을 설비 조작 패널, 명령 시퀀싱 및 자동 회귀 시험에 응용할 수 있다. Foundry 설비기술에는 샘플 공백 복구와 진단 로그를 활용한 제어·통신 장애 분리 방법이 연계된다. ASML 장비 SW에는 모듈형 C++ 어댑터와 네이티브 시험을 센서 인터페이스 개발 및 소프트웨어 검증에 응용할 수 있다. 반도체 공정 설계, 수율 개선, 정밀 스테이지 제어 또는 양산 장비 검증 실적은 아니다.
-
-### 모바일 IT — 임베디드 펌웨어 및 연결 장치 검증
-
-Apple의 Firmware Validation 및 Bluetooth Firmware 직무는 저수준 하드웨어 인터페이스, 무선 연결 및 통합 오류 분석을 다룬다. 삼성전자 DX부문의 시스템·미들웨어 SW 직무는 펌웨어, 그래픽스, UI 및 네트워크를 다룬다. 본 프로젝트에서는 두 MCU를 기반으로 주변장치 통합, 화면 갱신 및 통신 상태 검증 문제를 다뤘다.
-
-- **통신 구현:** 12월 7일 통합본은 밝기 요청값과 Receiver 적용 보고값을 구분한다. 보관된 BLE 호스트 시험 9건은 PWM 극성 및 읽기값 불일치, 선택적 센서·Matrix 경로, 세션 만료, 음향 재생 조건을 검사한다. PWM 읽기값이 불일치하면 성공 ACK를 반환하지 않는다.
-- **렌더링 구현:** RGB565의 16×16 변경 타일을 묶어 전송해 전체 부팅 프레임의 호스트 전송 호출을 225회에서 15회로 줄였다(93.3% 감소). 버퍼 프레임 260/260이 참조 화면과 일치했고, 동일 화면은 0개 타일을 전송했다. 별도 원본 렌더러 비교 193회도 통과했다.
-- **활용 — Apple·삼성전자 DX:** Apple 펌웨어 검증에는 BLE 호스트 시험 9건과 읽기값 불일치 시 성공 ACK 차단을 주변장치 연동 및 무선 통신 장애 재현 방법으로 응용할 수 있다. 삼성전자 DX 시스템·미들웨어 SW에는 변경 타일 기반 갱신과 참조 화면 비교를 자원 제약 환경의 디스플레이 최적화 및 정확성 검증에 응용할 수 있다. 두 개발 방식은 IoT 기기와 웨어러블 인터페이스에도 연계된다. Bluetooth 스택 자체 개발, RF 특성 측정, 물리 화면 지연 시간 측정, 모바일 OS 앱 개발 실적은 아니다.
-
-### 자동차 IT — HMI 및 SIL 검증
-
-현대자동차의 직무 소개는 인포테인먼트 및 차량 임베디드 SW를, 기아의 과거 차량 네트워크 품질 검증 공고는 제어기·네트워크 평가와 테스트 케이스 개발을 다룬다. 현대모비스의 IVI MCU SW 개발·검증 직무는 임베디드 제어기 개발과 사양 기반 기능 평가를 다룬다. 현대위아의 2026년 5월 채용 보도자료는 모빌리티 부품 제어, 시스템 개발 및 시험 분야를 제시한다. Bosch의 SiL/HiL 직무는 C++ 기반 임베디드 통합과 시뮬레이션 도구 개발을 다룬다. 본 프로젝트는 이와 연계되는 HMI 상태 전이 및 인터페이스 오류를 소프트웨어 환경에서 반복 검증한다.
-
-- **구현:** [`white_ui_core.h`](releases/independent-v2/sil/simulation/include/white_ui_core.h)는 UI 상태를 각도 입력 처리와 분리하고, [`white_ui_view.h`](releases/independent-v2/sil/simulation/include/white_ui_view.h)는 화면 표현을 구성한다. [`replay_bridge.cpp`](releases/independent-v2/sil/simulation/replay_bridge.cpp)와 [`replay.cjs`](releases/independent-v2/sil/replay.cjs)는 WASM 및 CSV Replay를 통해 입력과 UI 상태를 검증한다.
-- **검증:** [`test_replay.cjs`](releases/independent-v2/sil/tests/test_replay.cjs)는 CSV 유효성, 메뉴 전이, dwell, 샘플 유실 후 복구, 가상 ACK를 검사한다. V2 시험은 서비스 경계 시퀀스 100건, 결정론적 가상 이벤트 20,000건, 16페이지/89개 메뉴 라벨, 조건에 따라 거부되는 동작을 포함한 비조명 메뉴 경로 88개를 기록했다. 샘플 CSV 2개가 기대 결과와 일치했다(통합 비교 기준 97+6행).
-- **활용 — 현대자동차·기아·현대모비스·현대위아·Bosch:** 현대자동차에는 회전형 HMI의 상태·화면 분리 및 가상 Replay를 차량 인터페이스 프로토타이핑에 응용할 수 있다. 기아에는 요청·ACK 정합성 및 연결 장애 시나리오를 네트워크 품질 시험 설계 방법으로 활용할 수 있다. 현대모비스에는 두 MCU의 통합 경험과 경계 시퀀스 100건을 임베디드 인터페이스 기능 검증에 연결할 수 있다. 현대위아에는 센서 입력 검증과 명시적 상태 전이를 부품 제어 SW의 시험 방법으로 응용할 수 있다. Bosch에는 공통 C++ 로직, WASM Replay, 결정론적 회귀 시험을 SIL 검증 방법으로 연결할 수 있다. CAN, AUTOSAR, 양산 ECU 검증, 구동계·로봇 운동제어, 정식 HIL 또는 ISO 26262 준수를 구현한 것은 아니다.
-
-### 기업별 직무 연계 및 적용 근거
-
-공개 직무 소개와 프로젝트의 구현·검증 방법을 비교한다. 해당 기업의 근무 경험, 협력 관계, 인증 또는 채용 자격 충족을 의미하지 않는다.
-
-| 기업 / 분야 | 공개 직무 또는 사업 요구 역량 | 프로젝트 근거 및 활용 가능성 |
-| --- | --- | --- |
-| [삼성전자 DS — TSP총괄 S/W 개발](https://www.samsung-dsrecruit.com/recruits/job_intro/testPackage_center/softwareDev.php) | 설비 동작 시퀀스, 임베디드 제어, UI, SW 품질 및 자동화 | 각도 입력 검증, C++ 상태 전이, 요청값·적용 보고값 분리, 양방향 1,000회 시험 및 CI; 설비 조작 인터페이스와 진단 회귀 시험에 응용 |
-| [삼성전자 DS — Foundry 설비기술](https://www.samsung-dsrecruit.com/recruits/job_intro/foundry/constructionTech.php) | 설비 개선, 진단·제어·분석 SW | 오류 분리, 샘플 공백 복구, 반복 시험 및 UART 진단 기록; 장비 장애 분석 방법에 응용하되 공정·수율 개선 실적은 아님 |
-| ASML — 장비 SW | 장비 제어, 통합 및 시험 | C++ 입력 시험과 모듈 분리; 장비 인터페이스 및 제어 SW 검증 방법 |
-| [Apple — Firmware Validation](https://jobs.apple.com/en-us/details/200644917-3401/firmware-validation-engineer) / [Bluetooth Firmware](https://jobs.apple.com/en-us/details/200667156-3543/bluetooth-firmware-engineer-wireless-technologies-ecosystems) | 무선 통합, 저수준 인터페이스, 펌웨어 오류 분석 | 보관된 BLE 호스트 시험 9건, 읽기값 불일치 거부, 세션 복구; 연결 장치 통합 및 검증에 응용하며 Bluetooth 스택 자체 개발은 아님 |
-| [삼성전자 DX — 시스템·미들웨어 SW](https://www.samsung.com/sec/about-us/careers/job-fields/kr/) | 펌웨어, 그래픽스, UI, 네트워크 | RGB565 변경 타일 갱신, 호스트 전송 호출 225→15회, 프레임 260/260 일치; 임베디드 화면 및 장치 통합에 응용 |
-| [현대자동차 — 직무소개](https://talent.hyundai.com/team/introduction.hc) | 인포테인먼트 및 차량 임베디드 SW | 회전형 HMI, 상태·화면 분리, CSV/WASM Replay, 가상 오류 재현; 차량 인터페이스 프로토타입 및 회귀 검증에 응용 |
-| [기아 — 차량 네트워크 품질 검증(과거 채용공고, 사람인)](https://www.saramin.co.kr/zf_user/jobs/view?rec_idx=53635048) | 제어기·네트워크 품질 평가, 테스트 케이스 개발 | BLE 요청·ACK 정합성, 연결 장애 시나리오, 반복 입력 시험; SW 검증 방법에 응용하며 OTA·차량 네트워크 구현은 아님 |
-| [현대모비스 — IVI MCU SW 개발](https://careers.mobis.com/jobs-view?seq=2461) / [IVI 제품 SW 검증](https://careers.mobis.com/jobs-view?seq=4106) | 임베디드 제어기 개발, 사양 기반 기능 평가 | 두 MCU 통합 프로토타입, 경계 시퀀스 100건, 가상 이벤트 20,000건, UI 16페이지; 인터페이스 및 기능 회귀 시험에 응용 |
-| [현대위아 — 2026년 5월 채용 보도자료](https://www.hyundai-wia.com/pr/press_view.asp?flag=CAST&gubun=KO&keyCate=&keyField=&keyIdx=6229&keyWord=&page=1) | 모빌리티 부품 제어, 시스템 개발 및 시험 | 센서 입력 검증, 논리 상태 관리, CSV Replay 및 자동 회귀 시험; 제어 SW 검증 방법에 응용하며 구동계·로봇 운동제어 실적은 아님 |
-| Bosch — 자동차 임베디드 C++ 및 SIL | 임베디드 통합, 시뮬레이션 도구 | 공통 C++ 상태 로직과 WASM Replay; HMI 소프트웨어 회귀 검증 및 장애 재현 |
-
-위 비교의 근거는 아래 공개 V2 소스 및 보관된 통합 시험 기록이다. 장비 전용 통신, 타깃 실시간 성능, 차량 네트워크 및 기능안전 프로세스는 별도 학습·검증이 필요하다. 기아 자료는 과거 채용공고의 제3자 게시본으로 현재 지원 조건은 공식 채용 사이트에서 확인해야 한다. 현대위아 자료는 채용 보도자료이며 개별 직무의 상세 요건을 확정하는 자료는 아니다.
-
-### 검증 근거 및 재현 경로
-
-| 개발 역량 | 근거 및 재현 경로 | 시험 범위 |
-| --- | --- | --- |
-| 입력·상태 알고리즘 | [C++ 시험](releases/independent-v2/sil/tests/test_adapter.cpp), [Replay 시험](releases/independent-v2/sil/tests/test_replay.cjs), [시험 스크립트](releases/independent-v2/sil/test.sh) | 공개 V2 소프트웨어 시험 |
-| 소스 기반 가상 검증 | [빌드 스크립트](releases/independent-v2/sil/build.sh), [V2 검증](releases/independent-v2/docs/VALIDATION.md) | 공개 소스 및 참조 출력 비교 |
-| 자동 회귀 검증 | [Angle CI](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47955630609), [SIL·브라우저 CI](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47955630639) | 2026-12-08, `b8d8eec`에서 두 워크플로 통과 |
-| LCD 최적화 및 BLE 통합 | `DEMO_UI_TEST_RESULTS.txt`, `DEMO_BLE_TEST_RESULTS.txt` | 12월 7일 보관본 호스트 시험 기록; 통합 소스 전체는 공개 대상이 아님 |
-| 타깃 자원 사용량 | `MAC_UI_BUILD_EVIDENCE.txt`: ESP32-S3 RAM 80,340/327,680 B(24.5%), Flash 1,059,569/1,966,080 B(53.9%) | 제공된 빌드 로그; 런타임 최대 사용량 측정 아님 |
-
-공개 V2의 실행은 상단 SIL 빌드 및 시험 절차를 참고한다. [아키텍처](docs/ARCHITECTURE.md), [알고리즘](docs/ALGORITHMS.md), [검증 기록](validation/VALIDATION.md)에서 설계 및 시험 범위를 확인할 수 있다. 통합본 시험과 공개 V2 CI는 서로 다른 범위이며 중복 시험 건수를 합산하지 않는다. 실물 연동은 12월 7일 성공이 보고되었으나 계측 기반 신뢰성 및 능동 모터/FOC 검증은 별도 범위다.
-
-이 개발 방식은 시스템 펌웨어, 통신 인터페이스 검증, 센서 데이터 처리 및 연구개발 시험 자동화에도 적용할 수 있다. 산업용 통신, 실시간 계측, 타깃 장애 주입 및 HIL은 향후 학습·확장 방향이다.
-
-### 산업 직무 참고 자료
-
-진출 분야 분류 및 직무 참고 자료(2026-12-08). 추가 기업별 출처는 위 표에 연결했으며 과거 공고는 현재 모집을 의미하지 않는다. 채용 지원 자격 충족, 기업 소속 또는 기업의 인증을 의미하지 않는다.
-
-- [Ajou University — ECE career fields](https://www.ajou.ac.kr/ece/introduction/career.do)
-- [ASML — Computer science and software engineering](https://www.asml.com/en/careers/technical-fields/computer-science-jobs-software-engineering) · [Embedded Software Engineer](https://www.asml.com/en/careers/find-your-job/embedded-software-engineer-j00352651)
-- [Apple — Firmware Validation Engineer](https://jobs.apple.com/en-us/details/200644917-3401/firmware-validation-engineer)
-- [Bosch — Automotive SiL/HiL Embedded C++ Engineer](https://jobs.smartrecruiters.com/BoschGroup/744000154641689--epm-sil-hil-embedded-engineer-c-joining-bonus-)
-
-<!-- INDUSTRIAL_APPLICATIONS_END -->
-
 <!-- ACCESSIBLE_DIAL_README_OVERVIEW_END -->
+
+---
+
+> 아래는 이전 개발 단계의 기록이다. MQTT 구성·당시 미검증 항목은 해당 단계의 설명이며, 최종 BLE 통합 범위는 상단을 기준으로 한다.
 
 ## 개요
 
