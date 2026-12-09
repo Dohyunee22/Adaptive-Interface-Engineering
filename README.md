@@ -28,50 +28,6 @@ My work included the original UI and C++ state machine, Angle Input Porting Kit 
 
 ![White Edition UI design](releases/independent-v2/docs/assets/original-ui-board.png)
 
-<!-- AD-INDIVIDUAL-CONTRIBUTIONS-START -->
-## Project Contributors
-
-**Department of Electrical and Computer Engineering, Ajou University**
-
-### Dohyeon Kim (김도현)
-
-Design & System Engineering
-
-- Product concept development and functional planning
-- System architecture and software module design
-- Bauhaus White Edition UI/UX and interaction design
-- Application-level C++ firmware and UI state machine
-- UI event mapping and software integration of received angle data
-- BLE, MQTT and Node-RED integration
-- Web interface, WebAssembly and SIL development
-- Sender/Receiver software integration
-- LCD rendering optimization
-- Regression testing and validation
-- GitHub, CI, web deployment and technical documentation
-
-### Taegeon Yoon (윤태건)
-
-Original Concept & Haptic Hardware
-
-- Initial project idea
-- Motor-based haptic feedback implementation
-- Angle sensing and angle control implementation
-
-### Shared Contribution
-
-- Debugging and troubleshooting
-
-### Contribution Scope
-
-Physical angle sensing and motor-based haptic implementation
-are distinguished from software input processing, interface
-design, state management and system integration.
-
-These roles describe the reported individual contributions.
-Existing source credits, licenses and third-party notices
-remain applicable.
-<!-- AD-INDIVIDUAL-CONTRIBUTIONS-END -->
-
 ## Debugging and design decisions
 
 ### 1. LCD refresh
@@ -520,3 +476,19 @@ Physical optical and acoustic acceptance remains pending.
 
 
 [Independent V2 source and validation](releases/independent-v2/README.md)
+
+<!-- AD-INDIVIDUAL-CONTRIBUTIONS-START -->
+## Appendix — Project Contributions
+
+Department of Electrical and Computer Engineering, Ajou University.
+
+| Contributor | Contribution |
+|---|---|
+| Kim Dohyeon (김도현) | Concept development, system architecture, UI/UX, application firmware, UI state machine, BLE/MQTT/Node-RED, WebAssembly/SIL, system integration, optimization, validation and technical documentation |
+| Yoon Taegeon (윤태건) | Original idea, angle sensing, angle control and motor-based haptic feedback |
+| Shared | Debugging and troubleshooting |
+
+See [CONTRIBUTIONS.md](CONTRIBUTIONS.md) for detailed development history and contribution scope.
+
+Existing source credits, licenses and redistribution conditions remain applicable.
+<!-- AD-INDIVIDUAL-CONTRIBUTIONS-END -->
