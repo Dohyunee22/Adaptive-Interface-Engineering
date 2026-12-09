@@ -477,6 +477,13 @@ Physical optical and acoustic acceptance remains pending.
 
 [Independent V2 source and validation](releases/independent-v2/README.md)
 
+<!-- AD-BLE-TECHNICAL-NOTE-START -->
+### Technical resources
+
+- [Standalone BLE architecture and response-latency analysis](docs/portfolio/BLE_STANDALONE_ARCHITECTURE.md)
+- [Technical seminar slides (PPTX)](docs/portfolio/presentation/Accessible_Dial_Technical_Seminar.pptx)
+<!-- AD-BLE-TECHNICAL-NOTE-END -->
+
 <!-- AD-INDIVIDUAL-CONTRIBUTIONS-START -->
 ## Appendix — Project Contributions
 

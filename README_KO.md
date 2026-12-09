@@ -370,6 +370,13 @@ REAL CUBE는 현재 범위에서 제외한다. 접근성은 설계 목표이며 
 
 [독립 개발 V2 소스 및 검증 기록](releases/independent-v2/README_KR.md)
 
+<!-- AD-BLE-TECHNICAL-NOTE-START -->
+### 추가 기술 자료
+
+- [독립형 BLE 아키텍처 및 응답 지연 분석](docs/portfolio/BLE_STANDALONE_ARCHITECTURE.md)
+- [기술 세미나 발표자료(PPTX)](docs/portfolio/presentation/Accessible_Dial_Technical_Seminar.pptx)
+<!-- AD-BLE-TECHNICAL-NOTE-END -->
+
 <!-- AD-INDIVIDUAL-CONTRIBUTIONS-START -->
 ## Appendix — 프로젝트 기여도
 
