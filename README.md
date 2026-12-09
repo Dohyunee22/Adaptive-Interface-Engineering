@@ -40,12 +40,12 @@ Design & System Engineering
 - Product concept development and functional planning
 - System architecture and software module design
 - Bauhaus White Edition UI/UX and interaction design
-- C++ firmware and UI state machine
-- Angle input adapter and logical input processing
+- Application-level C++ firmware and UI state machine
+- UI event mapping and software integration of received angle data
 - BLE, MQTT and Node-RED integration
 - Web interface, WebAssembly and SIL development
 - Sender/Receiver software integration
-- LCD rendering optimization and system debugging
+- LCD rendering optimization
 - Regression testing and validation
 - GitHub, CI, web deployment and technical documentation
 
@@ -55,7 +55,11 @@ Original Concept & Haptic Hardware
 
 - Initial project idea
 - Motor-based haptic feedback implementation
-- Physical rotary angle sensing and control
+- Angle sensing and angle control implementation
+
+### Shared Contribution
+
+- Debugging and troubleshooting
 
 ### Contribution Scope
 

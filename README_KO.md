@@ -35,12 +35,12 @@ Design & System Engineering
 - 제품 콘셉트 구체화 및 기능 기획
 - 시스템 아키텍처 구상 및 소프트웨어 모듈 설계
 - 바우하우스 White Edition UI/UX 및 인터랙션 디자인
-- C++ 펌웨어 및 UI 상태 머신 개발
-- 각도 입력 어댑터 및 논리 입력 처리
+- 응용 계층 C++ 펌웨어 및 UI 상태 머신 개발
+- 수신된 각도 데이터의 UI 이벤트 매핑 및 소프트웨어 연동
 - BLE, MQTT 및 Node-RED 연동
 - 웹 인터페이스, WebAssembly 및 SIL 개발
 - Sender/Receiver 소프트웨어 통합
-- LCD 렌더링 최적화 및 시스템 디버깅
+- LCD 렌더링 최적화
 - 회귀 시험 및 검증
 - GitHub, CI, 웹 배포 및 기술 문서화
 
@@ -50,7 +50,11 @@ Original Concept & Haptic Hardware
 
 - 초기 아이디어 제안
 - 모터 기반 햅틱 진동 구현
-- 물리적 회전 각도 감지 및 제어 구현
+- 회전 각도 감지(Angle Sensing) 및 각도 제어(Angle Control) 구현
+
+### 공통 기여
+
+- 디버깅 및 오류 해결
 
 ### 기여 범위 구분
 
