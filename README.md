@@ -14,6 +14,25 @@ Rotary-first interaction · Shared firmware logic · Reproducible verification
 <!-- PORTFOLIO-OVERVIEW-START -->
 
 <!-- ACCESSIBLE_DIAL_README_OVERVIEW_START -->
+<!-- accessible-dial-r31-review:start -->
+## R3.1 Research Update · 2026-12-10
+
+The existing embedded controller remains the baseline. This research adds EndpointSync boundary correction, set-based PathConsensus, a density-matrix Q-Intent observer, time normalization and virtual policy comparisons. New models run offline on a host; they are not deployed in ESP32 firmware or the existing web UI.
+
+| Recorded host validation | Result |
+| --- | ---: |
+| EndpointSync regression | 17/17 |
+| R3.1 unit tests | 16/16 |
+| Integrated replay scenarios | 18/18 |
+| Observer fault detection and recovery | 90/90 |
+| Existing renderer / RGB565 | 193 / 260 |
+| Existing reference SIL events | 20,000 |
+
+48 of 90 research contexts were quarantined; additional control benefit from quantum-inspired scoring is not demonstrated. Results are recorded host tests, not physical hardware measurements.
+
+[Research overview](docs/research/accessible-dial-r31/OVERVIEW_EN.md) · [Source and reproducible model tests](research/accessible-dial-r31-20261210/README.md) · [Engineering guide (Korean)](research/accessible-dial-r31-20261210/ENGINEERING_GUIDE_KR.md)
+<!-- accessible-dial-r31-review:end -->
+
 ## Overview
 
 Accessible Dial is a rotary embedded interface for lighting, audio and local services. Rotation changes menus and settings; dwell input selects or confirms an action. The project uses an ESP32-S3 Sender, an ESP32 Receiver and a round LCD. The C++ UI also runs in a browser through WebAssembly.

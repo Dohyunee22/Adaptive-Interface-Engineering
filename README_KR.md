@@ -9,6 +9,25 @@ ESP32-S3 · ESP32 · C++ · WebAssembly · MQTT
 [![SIL build](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml/badge.svg?branch=portfolio-clean-20261207-220617)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml) [![Angle input tests](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml/badge.svg?branch=portfolio-clean-20261207-220617)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml)
 
 <!-- ACCESSIBLE_DIAL_README_OVERVIEW_START -->
+<!-- accessible-dial-r31-review:start -->
+## R3.1 연구 업데이트 · 2026-12-10
+
+기존 임베디드 제어 시스템을 유지하면서 회전 경계값 보정(EndpointSync), 집합 기반 경로 추정(PathConsensus), 밀도 행렬 기반 Q-Intent, 시간 정규화 및 가상 판정 정책을 연구했다. 신규 모델은 오프라인 호스트 전용이며 기존 ESP32 제어 및 웹 UI에 이식되지 않았다.
+
+| 호스트 검증 | 결과 |
+| --- | ---: |
+| EndpointSync 회귀 | 17/17 |
+| R3.1 단위 시험 | 16/16 |
+| 통합 재생 시나리오 | 18/18 |
+| 양자 관찰기 오류 검출·복구 | 90/90 |
+| 기존 렌더러 / RGB565 | 193 / 260 |
+| 기존 SIL 가상 이벤트 | 20,000 |
+
+90개 연구 문맥 중 48개는 불확실성·계산 한계로 격리됐다. 양자 점수의 추가 제어 효용은 아직 입증되지 않았다. 위 수치는 기록된 호스트 결과이며 실물 시험 결과가 아니다.
+
+[연구 개요](docs/research/accessible-dial-r31/OVERVIEW_KR.md) · [연구 소스 및 재현 시험](research/accessible-dial-r31-20261210/README.md) · [전자공학 전공자용 해설](research/accessible-dial-r31-20261210/ENGINEERING_GUIDE_KR.md)
+<!-- accessible-dial-r31-review:end -->
+
 ## 프로젝트 개요
 
 Accessible Dial은 조명, 음향 및 사용자 서비스를 제어하는 회전형 임베디드 인터페이스이다. 다이얼을 돌려 메뉴와 설정값을 변경하고, 정지(dwell) 동작으로 선택하거나 확인한다. ESP32-S3 Sender, ESP32 Receiver, 원형 LCD를 사용했다. C++ UI는 WebAssembly로 컴파일하여 브라우저에서도 실행한다.

@@ -36,7 +36,7 @@ Q-Intent represents four motion categories (stationary, fine rotation, fast rota
 
 ## Recorded validation
 
-The following summarizes the private research prototype's Linux host results from 2026-12-10. The new research implementation is not included in this public repository update, so these are reported results, not publicly reproducible tests.
+The following summarizes the private research prototype's Linux host results from 2026-12-10. Selected Python research models are now publicly reproducible; the full C++ replay and physical hardware validation are outside this snapshot.
 
 | Test | Result |
 | --- | ---: |
@@ -58,4 +58,6 @@ The path model quarantined 48 of 90 research contexts due to uncertainty or comp
 
 Human-intent classification, measured sensor uncertainty, target MCU latency and memory use, and real-time hardware integration remain unverified for the new research layer. Independent comparisons against classical models such as HMMs are also needed. No claim of patent novelty or quantum speedup is made.
 
-This public overview contains only research scope and aggregate results. It does not disclose private implementation details, research source, internal records, or jointly developed source. It does not alter the project's existing contribution or ownership records.
+Selected research source and unit tests are available for review. Internal development records and the complete jointly developed package are not included. It does not alter the project's existing contribution or ownership records.
+
+[Research source / 연구 소스](../../../research/accessible-dial-r31-20261210/README.md)
