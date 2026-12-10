@@ -10,22 +10,19 @@ ESP32-S3 · ESP32 · C++ · WebAssembly · MQTT
 
 <!-- ACCESSIBLE_DIAL_README_OVERVIEW_START -->
 <!-- accessible-dial-r31-review:start -->
-## R3.1 연구 업데이트 · 2026-12-10
+## 회전 입력 연구 (R3.1)
 
-기존 임베디드 제어 시스템을 유지하면서 회전 경계값 보정(EndpointSync), 집합 기반 경로 추정(PathConsensus), 밀도 행렬 기반 Q-Intent, 시간 정규화 및 가상 판정 정책을 연구했다. 신규 모델은 오프라인 호스트 전용이며 기존 ESP32 제어 및 웹 UI에 이식되지 않았다.
+2026년 12월 10일. 기존 제어기를 기준으로 회전 경계값 보정, 관측 사이의 경로 추정, 밀도 행렬 기반 움직임 분류 및 시간 정규화를 검토했다. 신규 모델은 호스트의 입력 기록을 분석하며 실제 펌웨어와 웹 UI는 변경하지 않았다.
 
 | 호스트 검증 | 결과 |
 | --- | ---: |
-| EndpointSync 회귀 | 17/17 |
-| R3.1 단위 시험 | 16/16 |
-| 통합 재생 시나리오 | 18/18 |
-| 양자 관찰기 오류 검출·복구 | 90/90 |
-| 기존 렌더러 / RGB565 | 193 / 260 |
-| 기존 SIL 가상 이벤트 | 20,000 |
+| EndpointSync / R3.1 단위 시험 | 17/17 · 16/16 |
+| 통합 재생 / 관찰 오류 복구 | 18/18 · 90/90 |
+| 기존 렌더러 / RGB565 / reference SIL | 193 · 260 · 20,000 |
 
-90개 연구 문맥 중 48개는 불확실성·계산 한계로 격리됐다. 양자 점수의 추가 제어 효용은 아직 입증되지 않았다. 위 수치는 기록된 호스트 결과이며 실물 시험 결과가 아니다.
+90개 문맥 중 48개에서 경로 판정을 중단했으며, 결맞음 유지 여부에 따른 가상 목표값 차이는 없었다. 위 결과는 실물 시험이 아닌 호스트 실행 기록이다.
 
-[연구 개요](docs/research/accessible-dial-r31/OVERVIEW_KR.md) · [연구 소스 및 재현 시험](research/accessible-dial-r31-20261210/README.md) · [전자공학 전공자용 해설](research/accessible-dial-r31-20261210/ENGINEERING_GUIDE_KR.md)
+[연구 개요](docs/research/accessible-dial-r31/OVERVIEW_KR.md) · [소스 및 독립 시험](research/accessible-dial-r31-20261210/README.md) · [기술 해설](research/accessible-dial-r31-20261210/ENGINEERING_GUIDE_KR.md)
 <!-- accessible-dial-r31-review:end -->
 
 ## 프로젝트 개요

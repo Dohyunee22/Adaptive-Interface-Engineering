@@ -1,11 +1,25 @@
-# Accessible Dial R3.1 | Research review edition
+# Accessible Dial R3.1 research
 
-2026-12-10 · Host-only research snapshot. [한국어 기술 해설](ENGINEERING_GUIDE_KR.md)
+2026-12-10 · [한국어 기술 해설](ENGINEERING_GUIDE_KR.md)
 
-This directory publishes selected research sources and independent tests from the archived research revisions. It is not a replacement for the December 7 embedded release. EndpointSync contains before/after reference headers and the original host test source; it is not wired into the public release or independently buildable here. The C++ replay and acceptance analyzer require the original host fixtures/traces, which are not included in this snapshot. The independent Python models can be reproduced using:
+This directory contains the input-processing research developed alongside the existing embedded controller. It is an offline snapshot, not a firmware release.
+
+| Source | Purpose |
+|---|---|
+| [endpoint_sync/](endpoint_sync/) | Before/after headers and the original host regression test |
+| [research/rotary_consensus/](research/rotary_consensus/) | Set-based estimation of rotary input |
+| [research/qintent/](research/qintent/) | Density-matrix motion classifier |
+| [research/r31/](research/r31/) | Path uncertainty, fixed-window updates and virtual policies |
+| [research/integrated/](research/integrated/) | Earlier combined replay and analysis |
+
+Run the independent Python tests from this directory:
 
 ```bash
 bash RUN_MODEL_TESTS.command
 ```
 
-Recorded full-package Mac host results: 17 endpoint scenarios, 16 R3.1 unit tests, 18 replay scenarios, 90 observer fault detections/recoveries, 193 renderer comparisons, 260 RGB565 frames, 20,000 reference SIL events and 9 receiver stub tests. These are historical host results, not physical hardware measurements. 48 of 90 research contexts were quarantined; quantum-score gating produced no additional virtual target differences. No quantum hardware, quantum speedup, human-intent accuracy or patent novelty is claimed. Existing project attribution and ownership remain unchanged. Development was AI-assisted; publication does not establish sole authorship or licensing rights.
+The EndpointSync C++ test, integrated replay and acceptance analyzer depend on fixtures or traces from the full host package, which are not distributed here. Recorded full-package host results are summarized in the [research overview](../../docs/research/accessible-dial-r31/OVERVIEW_EN.md).
+
+The path model was quarantined in 48 of 90 contexts. Quantum-score gating did not change the virtual targets in the R3.1 replay. The density-matrix operations run on a conventional CPU; hardware deployment and an advantage over classical models remain unverified.
+
+Development was AI-assisted. Existing project attribution and source ownership are unchanged.
