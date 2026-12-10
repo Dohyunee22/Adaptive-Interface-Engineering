@@ -1,18 +1,145 @@
-<p align="center">
-  <img src="docs/portfolio/media/accessible-dial-logo.svg" alt="Accessible Dial — White Edition" width="390" />
-</p>
-
 # Accessible Dial
 
 [English](README.md) | 한국어
 
-C++ · FreeRTOS · ESP32-S3 / ESP32 · BLE · WebAssembly
+<img src="docs/portfolio/media/white-studio-banner.svg" alt="Accessible Dial — White Studio" width="360" />
 
-회전과 정지 입력으로 조명과 메뉴를 조작하는 임베디드 시스템 수업 프로젝트다. ESP32-S3는 각도 입력과 LCD를 처리하고, ESP32는 BLE를 통해 전달된 요청에 따라 조명과 주변장치를 제어한다. 12월 7일 통합판을 기준으로 개발을 마쳤으며, 이후 회전 입력의 경계값 처리와 샘플 사이의 경로 추정을 별도의 호스트 연구(R3.1)로 진행했다.
+ESP32-S3 · ESP32 · C++ · WebAssembly · MQTT
 
-[웹 SIL 데모](https://accessible-dial-white.netlify.app/) · 실물 검증 · [개발 기여](CONTRIBUTIONS.md) · [R3.1 연구 코드](research/accessible-dial-r31-20261210/README.md)
+[![SIL build](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml/badge.svg?branch=portfolio-clean-20261207-220617)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml) [![Angle input tests](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml/badge.svg?branch=portfolio-clean-20261207-220617)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml)
 
-## 1. 시스템 구성
+<!-- ACCESSIBLE_DIAL_README_OVERVIEW_START -->
+<!-- accessible-dial-r31-review:start -->
+## 회전 입력 연구 · 2026.12.10
+
+12월 7일 통합판은 실물 구현의 기준으로 유지했다. 후속 연구에서는 회전 입력과 목표값, 수신 확인 기록을 호스트에서 재생해 기존 제어 경로를 건드리지 않고 비교했다.
+
+| 연구 단계 | 구현 내용 |
+|---|---|
+| EndpointSync | 현재 목표값을 각도 어댑터에 전달하고 최대·최소 밝기에서 바깥 방향 잔여량을 분리한다. 외부 상태 갱신과 일반 ACK를 구분한다. |
+| R1 | 관측 오차 범위에서 가능한 `(각도, 밝기, 잔여량)` 상태를 추적한다. 후보 밝기가 모두 일치할 때만 판정한다. |
+| R2 / Q-Intent | 4×4 복소수 밀도 행렬로 정지, 미세 회전, 빠른 회전, 반복 반전을 분류한다. 방향별 유니터리 변환과 결맞음 조절, 관측 가능도 갱신은 일반 CPU에서 계산한다. |
+| R3.1 / PathConsensus | 샘플 사이 총 이동량에 상한을 두어 순변위가 0인 역회전 경로까지 고려한다. 후보 경로의 결과가 같지 않거나 연산 한계를 넘으면 판정을 중단한다. |
+| TimedObserver | 관측 구간의 평균 속도를 25ms 창에 누적한다. 5~100ms 관측 간격에서 일정 속도 입력을 비교했다. |
+| VirtualPolicy | 모호한 목표값은 보류한다. 200ms 이후 첫 관측 또는 특정 오류에서는 기준 기록을 참조한다. 경로 단독 판정과 결맞음 유지·제거 모델의 가상 판정을 비교한다. |
+
+```mermaid
+flowchart LR
+    A[회전 입력] --> B[기존 C++ 제어기]
+    B --> C[목표값 및 ACK]
+    A -. 호스트 재생 .-> D[PathConsensus]
+    A -. 호스트 재생 .-> E[TimedObserver / Q-Intent]
+    D --> F[가상 판정 비교]
+    E --> F
+```
+
+연구 모델은 실제 제어기에 명령을 보내지 않는다. ±2 count의 관측 오차와 8 count/ms의 총 이동량 상한은 실험 가정이며 센서 실측값은 아니다.
+
+| 호스트 시험 | 기록된 결과 |
+|---|---:|
+| EndpointSync / R1 / R3.1 단위 시험 | 17/17 · 12/12 · 16/16 |
+| R2 밀도 행렬 갱신 / R3.1 불규칙 샘플 | 2,000회 · 1,000개 |
+| 축소 경로 비교 / 시간 정규화 비교 | 2,592개 · 126개 |
+| 통합 재생 / 오류 주입 및 복구 | 18/18 · 90/90 |
+| R3.1 재생 행 / 유효 행 | 2,934 / 2,862 |
+| 경로 판정 격리 / 연구 문맥 | 48 / 90 |
+| 순변위 모델 / 경로 모델 변경 확정 | 328 / 26 |
+| 결맞음 유지·제거 분류 차이 | 0 / 2,340 |
+| 두 정책의 가상 목표값 차이 | 0 |
+
+200ms 보류 조건은 다음 관측 이벤트에서 검사하며 관측된 최대값은 205ms였다. 실제 사용자 의도 레이블이 없으므로 변경 확정 횟수 감소를 정확도 향상으로 해석할 수 없다. 결맞음의 추가 제어 효과도 확인되지 않았다. 신규 연구의 MCU 이식, 실측 센서 입력 및 실물 검증은 아직 수행하지 않았다. 기존 Host/SIL 시험과 신규 연구 시험은 구분한다.
+
+[EndpointSync](research/accessible-dial-r31-20261210/endpoint_sync/core/after/AngleReplay.hpp) · [R1](research/accessible-dial-r31-20261210/research/rotary_consensus/src/consensus.py) · [Q-Intent](research/accessible-dial-r31-20261210/research/qintent/src/qintent.py) · [R3.1](research/accessible-dial-r31-20261210/research/r31/models.py) · [Replay](research/accessible-dial-r31-20261210/research/r31/replay.cpp) · [Analysis](research/accessible-dial-r31-20261210/research/r31/analyze.py) · [Tests](research/accessible-dial-r31-20261210/RUN_MODEL_TESTS.command) · [Guide](research/accessible-dial-r31-20261210/ENGINEERING_GUIDE_KR.md)
+
+공개 연구 디렉터리에서 독립 Python 모델을 시험할 수 있다.
+
+```bash
+cd research/accessible-dial-r31-20261210
+bash RUN_MODEL_TESTS.command
+```
+
+전체 C++ 통합 재생에는 별도 호스트 패키지가 필요하다.
+
+<!-- accessible-dial-r31-review:end -->
+
+## 프로젝트 개요
+
+Accessible Dial은 조명, 음향 및 사용자 서비스를 제어하는 회전형 임베디드 인터페이스이다. 다이얼을 돌려 메뉴와 설정값을 변경하고, 정지(dwell) 동작으로 선택하거나 확인한다. ESP32-S3 Sender, ESP32 Receiver, 원형 LCD를 사용했다. C++ UI는 WebAssembly로 컴파일하여 브라우저에서도 실행한다.
+
+| 개발 기간 | 담당 작업 | 구현 상태 |
+| --- | --- | --- |
+| 2026년 11월~12월 7일 | UI, 입력 처리, 펌웨어, SIL, 통합 및 디버깅 | Hardware Implementation: SUCCESS (12월 7일 개발자 확인) |
+
+원본 UI와 C++ 상태 머신, Angle Input Porting Kit V2, 웹 SIL을 개발했다. 이후 Sender/Receiver 연동과 오류 수정을 수행했다. 공개 V2 코드와 최종 통합 시험 기록의 배포 범위는 구분한다.
+
+[Virtual Lab](https://accessible-dial-white.netlify.app/) · [V2 사용 안내](releases/independent-v2/README_KR.md)
+
+![White Edition UI 디자인](releases/independent-v2/docs/assets/original-ui-board.png)
+
+## 디버깅 및 설계 판단
+
+### 1. LCD 갱신
+
+기존 부팅 프레임은 225회의 전송 호출이 필요했다. 화면 갱신 시 불필요한 전송도 발생했다. 원본 렌더러는 유지하고 이전·현재 RGB565 스트립을 16×16 타일 단위로 비교했다. 인접한 변경 타일은 묶어서 전송하고, 동일 프레임은 전송하지 않는다. 지연 갱신 이후 화면을 복구할 때는 최신 스냅샷을 사용한다. 기존 렌더러를 유지한 이유는 UI를 바꾸지 않고 전송 호출을 줄이기 위해서다.
+
+| 호스트 시험 | 결과 |
+| --- | --- |
+| 부팅 프레임 전송 호출 | 225회 → 15회 (93.3% 감소) |
+| 동일 프레임 | 전송 타일 0개 |
+| 버퍼와 참조 프레임 비교 | 260/260 일치 |
+| 원본 렌더러 비교 | 193/193 PASS |
+
+전송 호출 수는 호스트 시험 결과이며 실측 FPS나 지연 시간은 아니다. 최적화 전후 화면이 같은지 픽셀 비교로 확인했다.
+
+### 2. BLE 상태 동기화
+
+밝기 변경 요청과 실제 적용 보고는 다른 상태이다. 요청값과 Receiver 보고값을 분리하고 세션 검사를 유지했다. PWM 읽기값이 일치하지 않으면 성공 ACK를 반환하지 않도록 했다. 요청만 전송된 상태를 UI에서 적용 완료로 표시하지 않기 위해서다. 연결 손실과 세션 만료는 정상 응답과 구분하여 처리한다.
+
+| 시험 | 결과 |
+| --- | --- |
+| Sender/Receiver 호스트 통합 | 9/9 PASS |
+| PWM 보고값 (12월 5일 진단) | 101/101 |
+| 반복 명령 (동일 진단 표본) | 50/50 |
+| 적용 상태 응답 (동일 진단 시퀀스) | 158/158 |
+
+호스트 시험은 GATT 및 하드웨어 모의 객체를 사용한다. UART 보고값은 광량이나 전기 파형의 계측값이 아니다.
+
+### 3. 회전 입력 및 메뉴 전환
+
+각도 래핑, 역방향 회전, 샘플 누락으로 의도하지 않은 메뉴 전환이 발생할 수 있다. V2에서는 입력 유효성 검사와 UI 상태 처리를 분리했다. 관련 모드 변경 시 입력 추적 상태를 초기화하고, 기록된 각도 데이터를 기존 C++ 로직으로 재생한다.
+
+| 시험 | 결과 |
+| --- | --- |
+| 양방향 입력 | 1,000회 PASS |
+| 결정적 가상 이벤트 | 20,000건 PASS |
+| 서비스 / ACK 경계 시퀀스 | 100건 PASS |
+| 원본 UI | 16페이지, 89개 메뉴 |
+| WASM 참조 CSV | 103행 일치 (97+6) |
+
+별도의 웹 상태 머신을 작성하지 않고 C++ 상태 처리 로직을 WASM에서 재사용했다. CSV Replay로 오류가 발생한 입력 순서를 실물 장치 없이 반복 확인할 수 있다.
+
+### 기타 통합 수정 (2026-12-07)
+
+| 대상 | 수정 및 시험 내용 |
+| --- | --- |
+| LCD worker | 부팅 오류 복귀, 지연 갱신, 최신 프레임 복원 |
+| Matrix | 72픽셀을 보존하는 9열 순환 보정. 기판의 밀림 원인은 미확정 |
+| RGB / CdS | 논리 밝기와 PWM 보고값 분리. 극성 및 센서 유무에 따른 분기 시험 |
+| Audio | MUSIC1 복원, 재생 조건 및 연결 손실·세션 만료 처리 |
+| 빌드 | 파서 식별자 충돌 수정. 제공된 ESP32-S3 빌드 기록상 성공 |
+
+## 주요 기능 및 시스템 구조
+
+| 기능 | 구현 내용 |
+| --- | --- |
+| Rotary UI | 회전·정지 입력, 메뉴 탐색 및 편집 상태 |
+| Light | 0–100% 논리 밝기, 1/10/25% 조절 프로파일 |
+| Context | CdS 입력, 선호도, 프리셋, Scene/Capsule |
+| Services | Timer, Stopwatch, Focus, Blocks |
+| Feedback | LCD, RGB, Matrix, Quiet, Secret Melody, Sound Sculpture |
+| Communication | BLE GATT, ACK, USB 진단 |
+| Simulation | C++/WASM UI, CSV Replay, 가상 ACK |
+| Haptic semantics | 논리 경계·선택·확인·장애 이벤트. 능동 모터 검증과 별개 |
 
 ```mermaid
 flowchart LR
@@ -26,42 +153,95 @@ flowchart LR
     I -. Regression .-> C
 ```
 
-Sender는 회전량을 계산하고 메뉴 상태, LCD 화면 및 출력 요청을 갱신한다. Receiver는 RGB PWM, LED Matrix, Buzzer와 CdS 조도 센서를 관리한다. 기존 MQTT/Node-RED 경로는 별도 참조 구현이며, 현재 BLE 통신에 필요한 중간 단계는 아니다.
+이전 MQTT/Node-RED 경로와 최종 BLE 경로는 별도이다. 가상 실험실은 논리 상태를 시험하며 최종판의 물리 출력을 재현하지 않는다.
 
-| 구분 | 구현 소스 |
-|---|---|
-| 각도 입력 및 잔여량 | angle_input.h, dial_logic.h |
-| 메뉴 및 상태 전이 | white_ui_core.h, AccessibleRuntime.hpp |
-| BLE 및 세션 | BleWire.h, session.h |
-| LCD | BufferedLCDPanel.h |
-| 수신부 출력 | board.h |
+## 소프트웨어 및 개발 환경
 
-## 2. 조작과 화면
+| 함수 / 모듈 | 역할 |
+| --- | --- |
+| `AngleInput::update()` | 입력 유효성 및 각도 연속성 검사 |
+| `AnglePort::Adapter::sample()` | 각도 입력을 논리 이벤트로 변환 |
+| `DialLogic` | 회전 증분과 설정값 처리 |
+| `CalmInput::Gate::filter()` | 메뉴 탐색 입력 필터링 |
+| `RotaryUI` | 메뉴 및 편집 상태 처리 |
+| `white_ui_core.h` / `white_ui_view.h` | UI 상태 및 화면 표현 |
+| `replayInit()` / `replayAngle()` | 입력 재생 초기화 및 실행 |
+| `replayStatus()` / `replayMoved()` | 입력 추적 및 움직임 상태 반환 |
+| `replay.cjs` | CSV 읽기 및 WASM 실행 |
 
-![White Edition UI 디자인](releases/independent-v2/docs/assets/original-ui-board.png)
+시뮬레이션과 시험에는 C++17, WebAssembly, HTML/CSS, JavaScript, Node.js, Python unittest를 사용한다. 최종 통합판은 Arduino/C++ 및 PlatformIO 환경이다. 아래 버전은 12월 7일 통합판 설정 기준이며 공개 SIL 설치 의존성과는 별개이다.
 
-White Edition의 원형 LCD와 웹 화면에는 바우하우스에서 착안한 기하학적 아이콘과 색상을 적용했다. 메뉴 이동, 값 변경, 선택을 같은 회전·정지 조작 방식으로 처리한다. 선택 및 출력 상태는 화면과 조작음으로 전달하며 Quiet 모드에서 음향을 제한할 수 있다.
+| Platform / Library | Version |
+| --- | --- |
+| Espressif32 | 6.9.0 |
+| Adafruit GFX | 1.11.11 |
+| Adafruit GC9A01A | 1.1.1 |
+| Adafruit BusIO | 1.16.2 |
+| NimBLE-Arduino | 1.4.3 |
+| Adafruit IS31FL3731 | 2.0.2 |
 
-| 기능 | 구현 내용 |
-|---|---|
-| 회전 UI | 16개 화면, 89개 메뉴 라벨, 감도 설정 |
-| 조명 | 0~100% 논리 밝기, RGB PWM, 출력 확인 |
-| 조도 | CdS 센서, 추천값 미리보기 및 사용자 승인 |
-| 주변장치 | LED Matrix 72픽셀, Buzzer, Sound Sculpture, Secret Melody |
-| 로컬 서비스 | 집중·카운트다운 타이머, 스톱워치, 프리셋, 캡슐, Blocks |
-| SIL | 가상 센서, CSV 입력 재생, 브라우저 인터페이스 |
+## 공개 SIL 실행 방법
 
-[디자인 갤러리](docs/portfolio/DESIGN_GALLERY.md) · 웹 UI 소스 · 스타일시트 · 음향 UI · Studio Groove 가로 영상 · 세로 영상
+필요 환경: Git, Bash, Node.js, C++ 컴파일러(macOS/Linux).
 
-<img src="docs/portfolio/media/white-studio-banner.svg" alt="Accessible Dial — White Studio" width="360" />
+WASM 빌드에는 WebAssembly 대상 Clang/LLD가 필요하다. 시험 전에 `bash build.sh`로 WASM 파일을 생성한다.
 
-[![SIL build](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml/badge.svg?branch=portfolio-clean-20261207-220617)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml)
+```bash
+git clone https://github.com/Dohyunee22/Adaptive-Interface-Engineering.git
+cd Adaptive-Interface-Engineering/releases/independent-v2/sil
+bash build.sh
+bash test.sh
+node replay.cjs samples/synthetic_wrap_degrees.csv degrees normal
+```
 
-[![Angle input tests](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml/badge.svg?branch=portfolio-clean-20261207-220617)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml)
+CSV 입력 열은 `ms,angle,valid`이다. 출력에는 입력 증분, UI 페이지, 요청값과 가상 적용값, 서비스 상태가 기록된다. 위 명령은 소프트웨어 시험만 수행한다.
+
+## 개발 및 검증 기록
+
+| 시기 | 작업 |
+| --- | --- |
+| 초기 개발 | 회전 UI, C++ 상태 머신, White Edition 디자인, 웹 SIL |
+| 2026-12-05 | V2 입력 포팅 키트 단독 개발, 시험 및 문서화 |
+| 2026-12-07 | 원본 UI 복원, Sender/Receiver 통합, LCD·BLE 디버깅 및 출력 오류 수정 |
+
+제공된 ESP32-S3 빌드 로그에는 RAM 80,340/327,680 B(24.5%), Flash 1,059,569/1,966,080 B(53.9%)가 기록되어 있다. 12월 7일 실물 연동 성공은 개발자 확인 기준이다. 호스트/SIL 시험과 UART 진단, 실물 동작 보고를 구분한다. 최종 시연 패키지에 능동 모터/FOC 시험은 포함되지 않으며, 광량·전기 파형·음압 계측도 별도 검증 항목이다.
+
+제공된 12월 7일 통합 패키지에 `DEMO_KR.md`, `DEMO_UI_TEST_RESULTS.txt`, `DEMO_BLE_TEST_RESULTS.txt`, `MAC_UI_BUILD_EVIDENCE.txt`가 포함되어 있다. 이전 통합 ZIP은 비공개 Archive에 보관했다. 공개 V2 소스 및 시험 자료는 별도로 제공한다. 중복되는 시험 건수는 합산하지 않는다. Matrix 열 밀림의 물리적 원인과 장치의 계측 성능은 추가 검증 항목이다.
+
+## 저장소 구조 및 상세 문서
+
+```text
+firmware/                 임베디드 소스
+hardware-handover/        기존 인수인계 기록
+web/                      웹 UI 및 시뮬레이션
+docs/                     설계 및 시험 문서
+tools/                    개발 및 시험 도구
+validation/               검증 기록
+releases/independent-v2/  독립 V2
+```
+
+[아키텍처](docs/ARCHITECTURE.md) · [알고리즘](docs/ALGORITHMS.md) · [디자인 갤러리](docs/portfolio/DESIGN_GALLERY.md) · [웹 개발](docs/portfolio/WEB_ENGINEERING.md) · [실물 진단](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [V2 검증](releases/independent-v2/docs/VALIDATION.md) · [기여 기록](CONTRIBUTIONS.md) · [변경 이력](CHANGELOG.md)
+
+기존 라이선스, 소스 출처 및 제3자 고지를 유지한다.
+<!-- ACCESSIBLE_DIAL_README_OVERVIEW_END -->
+
+---
+
+> 아래는 이전 개발 단계의 기록이다. MQTT 구성·당시 미검증 항목은 해당 단계의 설명이며, 최종 BLE 통합 범위는 상단을 기준으로 한다.
+
+## 개요
+
+2026년 임베디드 시스템 실험 프로젝트로 개발한 회전형 인터페이스이다. 하나의 다이얼로 메뉴 탐색, 설정값 변경 및 로컬 애플리케이션을 제어한다. 입력 처리와 출력 상태를 분리하며, 펌웨어의 C++ 모듈을 WebAssembly로 컴파일하여 물리 장치 연결 전 동일한 인터페이스 로직을 검증한다.
+
+## 데모
 
 <a href="https://accessible-dial-white.netlify.app/">
   <img src="docs/portfolio/media/sil-light-preview.png" alt="가상 다이얼, LCD 및 밝기 제어 화면" width="680" />
 </a>
+
+[웹 가상 실험실](https://accessible-dial-white.netlify.app/) · [SIL v1.1.0 릴리스](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/releases/tag/sil-v1.1.0) · [UI 디자인](docs/portfolio/DESIGN_GALLERY.md)
+
+## 시스템 구성
 
 ```mermaid
 flowchart LR
@@ -73,126 +253,125 @@ flowchart LR
     C -. 공통 모듈 .-> W[WASM / SIL]
 ```
 
-## 3. 펌웨어 설계
+| 구성 | 역할 |
+| --- | --- |
+| ESP32-S3 Sender | 각도 입력 처리, 메뉴 상태 관리, LCD, 로컬 기능 |
+| ESP32 Receiver | RGB PWM, LED Matrix, Buzzer, 출력 상태 보고 |
+| MQTT | 제어 요청 및 상태 응답. 요청값과 확인값을 구분 |
+| Node-RED | 읽기 전용 상태 모니터링 |
+| C++ / WebAssembly | 공통 제어 모듈 및 가상 장치 모델 |
 
-### 입력 처리 및 태스크
+위 구성은 설계 및 소프트웨어 구현 범위이며, Sender와 Receiver의 실제 통신 통합은 별도 시험 대상이다.
 
-각도 경계, 역회전, 비정상 샘플과 반회전 모호성을 처리한다. 기존 입력 처리부는 샘플 간격이 100ms를 초과하면 기준을 다시 설정한다. 애플리케이션은 32개 항목의 고정 크기 이벤트 큐와 정적 할당 FreeRTOS 태스크를 사용한다. 상태 처리와 화면 출력은 스냅샷으로 분리하고 큐와 스냅샷은 잠금으로 보호한다.
+## 구현
 
-### BLE 요청과 확인
+- **회전 입력:** 각도 차분, 방향 판별, 래핑 처리, 무효 샘플 및 입력 공백 처리. 현재 페이지와 모드에 따라 메뉴 탐색, 설정값 변경, 로컬 기능의 입력을 분리한다.
+- **밝기 제어:** 0~100% 설정값을 8-bit PWM 값으로 변환한다. 일치하는 상태 응답을 수신한 경우에만 확인값을 갱신하며, 중복·지연 응답 및 연결 오류를 처리한다.
+- **인터페이스:** White Edition, LCD 페이지 16개, 메뉴 라벨 89개, 9×8 LED Matrix 논리 패턴 15종, 타이머·스톱워치·Blocks. 실행 중인 로컬 기능은 회전 입력을 자체 처리한다.
+- **음향:** 설정값 확인음, 방향·경계값 알림, 모스 부호, 음계 및 멜로디를 구현한다.
+- **상황 인식:** 조도 구간별 선호도를 제한된 이동평균으로 갱신하고, 회전 입력에 따라 미세 조작 감도를 조정한다. 학습된 ML 모델은 사용하지 않는다. 조도 입력은 기본 비활성화 상태이며 SIL에서는 가상 센서값을 사용한다.
+- **공통 소스:** 펌웨어 헤더 15개를 SIL 빌드에서 재사용한다. 오프라인 각도 재생 도구는 시간 정보가 포함된 CSV를 C++ UI 모델의 입력으로 사용한다.
 
-```mermaid
-sequenceDiagram
-  participant S as Sender
-  participant R as Receiver
-  participant O as 출력 제어기
-  R->>S: 장치 식별, 역할, 세션 개설
-  R->>S: 애플리케이션 상태 조회
-  S-->>R: 세션, 요청 ID, 목표값
-  R->>O: 밝기 적용
-  O-->>R: PWM Readback
-  alt 목표값 일치
-    R->>S: 세션 및 요청 ID와 ACK
-    S-->>R: ACK 승인 또는 거절
-  else 목표값 불일치
-    Note over R,O: 성공 ACK 미전송
-  end
-  R->>S: Heartbeat 및 센서·지원 기능 보고
-```
+[제어 로직](docs/portfolio/ENGINEERING_CASE_STUDY.md) · [하드웨어 및 상황 인식](docs/portfolio/HARDWARE_AND_ADAPTIVE_IOT.md) · [소스 관리](docs/portfolio/SOURCE_OWNERSHIP.md) · [각도 입력 재생](tools/angle-input-porting/README.md)
 
-출력 요청값과 수신부가 확인한 값은 별도로 관리한다. 세션 토큰, 연결 epoch, 요청 ID가 일치해야 ACK를 처리한다. 수신부 소유권 lease는 2,200ms이며 만료 시 Matrix와 음향을 정리한다. PWM readback은 출력 설정값의 확인으로, 실제 광량 측정과는 다르다.
+## 검증
 
-### LCD 출력
+### Software-in-the-Loop (SIL v1.1.0)
 
-240×16 RGB565 스트립을 비교해 변경된 16×16 타일만 전송한다. 스트립 버퍼의 기록된 메모리 사용량은 15,872바이트다. 호스트 시험에서 동일 프레임은 전송하지 않았고, 부팅 시 전송 횟수는 기준 225회에서 15회로 줄었다. Matrix 열 위치 보정과 화면 전원 전환, 음향 재생 상태도 시험했다.
+| 시험 | 범위 및 결과 |
+| --- | --- |
+| 코어 회귀 | 5개 시험 모음, 고정 시드 가상 이벤트 20,000개 통과 |
+| 메뉴 탐색 | 조명 이외의 88개 경로(거부 동작 포함) 검증 |
+| 상태 응답 경계 | 타이머·스톱워치·게임 종료 시퀀스 100개 검증 |
+| Chromium | 데스크톱·모바일 입력, 로컬 기능 입력 제한, 가상 ACK 검증 |
+| 빌드 및 배포 | WASM 빌드, 브라우저 시험, 릴리스 CI 통과 |
 
-## 4. 회전 입력 연구 (R3.1)
+[릴리스 CI](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47157536520) · [상세 시험 기록](docs/portfolio/VERIFICATION.md)
 
-2026.12.10. 최대 밝기에서 증가 방향으로 더 회전한 뒤 반대로 돌릴 때, 남은 회전량 때문에 감소 입력의 반영이 늦어질 수 있었다. 이를 보정한 EndpointSync를 호스트에서 시험했다. 이후 관측값만으로 결정할 수 없는 샘플 사이의 회전 경로와 움직임 분류를 검토했다.
+### 타깃 빌드 및 Receiver 실물 시험 (2026-12-05)
 
-| 모델 | 처리 내용 |
-|---|---|
-| EndpointSync | 경계에서의 잔여량 및 목표값 동기화 보정 |
-| R1 / PathConsensus | 관측 오차와 이동량 상한을 가정해 가능한 상태·경로 추적 |
-| Q-Intent | 4×4 복소수 밀도 행렬로 정지·미세 회전·빠른 회전·반복 반전 분류 |
-| TimedObserver | 관측 간격 차이를 25ms 창으로 정규화 |
-| VirtualPolicy | 후보가 일치할 때만 가상 판정, 모호하거나 계산 한계에 도달하면 보류 또는 기준 기록 참조 |
+PlatformIO 6.2.0 / Espressif32 6.9.0 / Arduino-ESP32 2.0.17. 실물 시험 보드는 Kepler-ESP-A(ESP32-D0WDQ6 rev. 1.0)이며 USB 단독 진단 환경에서 시험하였다.
 
-R3.1은 EndpointSync 보정본을 포함한 호스트 재생 기록을 분석한다. 기존 실물 펌웨어와 웹 데모에는 신규 연구 모델을 이식하지 않았다. Q-Intent는 일반 CPU에서 실행되는 양자정보이론 응용 모델이며, 실제 양자컴퓨터를 사용하지 않는다.
+| 시험 항목 | 결과 |
+| --- | --- |
+| ESP32-S3 Sender / ESP32 Receiver 컴파일 | 2/2 통과 |
+| Receiver 펌웨어 업로드 | 성공, 기록된 Flash 쓰기 해시 일치 |
+| PWM 설정값 전수 검사 | 101/101 |
+| 반복 명령 | 50/50 |
+| 상태 응답 및 Sequence | 158/158, Matrix 정상 상태 보고 |
+| 입력 예외 처리 | 범위 초과, 비정상 프레임 및 상태 보존 시험 통과 |
+| 음향 순차 실행 | 29종 × 3회, 87회 완료 로그 확인 |
+| 실물 진단 도구 및 기록 | Python 도구 2종, 중간 PASS 기록 188건 보존 |
 
-[연구 개요](docs/research/accessible-dial-r31/OVERVIEW_KR.md) · [기술 해설](research/accessible-dial-r31-20261210/ENGINEERING_GUIDE_KR.md) · [소스 및 시험](research/accessible-dial-r31-20261210/README.md)
+PWM과 Matrix 수치는 UART 보고값이며 광량·파형 계측 결과가 아니다. 음향은 임시 진단 펌웨어의 재생 완료 로그이다. 188건은 전체 실물 시험 완료 건수가 아닌 중간 기록이며, 위 항목과 중복된다.
 
-## 5. 검증 기록
+[Receiver 실물 검증 기록](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [진단 도구](tools/hardware-validation/README.md) · [검증 자료 반영 커밋](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/commit/07b6619edff17eb80e85e968e66c31c7c2f6100b)
 
-### 12월 7일 통합판
+## 빌드 및 실행
 
-| Host/SIL 시험 | 기록된 결과 |
-|---|---:|
-| 원본 렌더러 / RGB565 프레임 비교 | 193/193 · 260/260 |
-| WASM 샘플 재생 | 103행 일치 |
-| 양방향 입력 / 상태 전이·ACK 경계 | 1,000건 · 100건 |
-| 조명 외 메뉴 경로 | 88개 확인(가드 포함) |
-| 결정론적 가상 이벤트 | 20,000건 PASS |
-| BLE 호스트 통합 | 9/9 |
-| Sender / Receiver 타깃 컴파일 | Mac 기록 2/2 |
-
-개발자 실물 검증 기록에는 회전 입력·LCD, RGB/PWM, Matrix, Buzzer, CdS, 터치, BLE·MQTT/Node-RED 연동과 장시간 동작 및 접근성 평가가 포함된다. 시험별 계측 원자료는 공개된 기록의 범위에서 확인할 수 있다. 능동형 햅틱은 별도 구현에서 검증했다고 기록되어 있으며, 보관된 BLE 펌웨어는 모터 출력이 비활성화되어 있다. 이 기준본의 능동 모터 통합이나 안전성 시험으로 해석하지 않는다.
-
-UI 시험 로그 · BLE 시험 로그 · Mac 빌드 · 실물 검증 기록
-
-### 12월 10일 연구판
-
-| 호스트 시험 | 결과 |
-|---|---:|
-| EndpointSync / R1 / R3.1 단위 시험 | 17/17 · 12/12 · 16/16 |
-| R2 밀도 행렬 갱신 검사 | 2,000회 |
-| 축소 경로 / 시간 정규화 비교 | 2,592건 · 126건 |
-| 통합 재생 및 기준 재생 일치 | 18/18 |
-| 비정상 데이터 거부 / 관찰기 오류 복구 | 4/4 · 90/90 |
-
-전체 연구 패키지의 호스트 기록이며 위 12월 7일 시험과 중복되는 회귀 시험은 합산하지 않았다. 90개 연구 문맥 중 48개에서 경로 판정을 중단했다. 결맞음을 유지하거나 제거해도 2,340개 분류의 최대 점수 클래스와 가상 목표값에 차이가 없었다. 따라서 양자 표현의 추가 제어 효과나 사용자 의도 추정 정확도는 아직 확인되지 않았다.
-
-## 6. 재현 방법
-
-기존 통합판의 Host/SIL 시험은 기준 소스와 웹 빌드 설명을 참고한다.
-
-현재 브랜치에는 12월 7일 재현에 필요한 파일이 모두 남아 있지 않다. 보관 소스 링크는 이전 커밋을 가리킬 수 있다.
-
-R3.1 공개 Python 모델의 독립 시험은 저장소 루트에서 다음과 같이 실행한다.
+필요 환경: wasm32 지원 clang++, wasm-ld, Node.js 22, Python 3.
 
 ```bash
-cd research/accessible-dial-r31-20261210
-bash RUN_MODEL_TESTS.command
+cd hardware-handover/web/white-studio-minimal
+bash build.sh
+bash test.sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
-전체 C++ 통합 재생은 별도 호스트 패키지의 스텁과 기록이 필요하다. README 수정은 기존 웹 데모를 재배포하지 않는다. 릴리스 기록
+브라우저에서 http://127.0.0.1:8000 접속. 생성된 HTML과 WASM은 Git 추적 대상에서 제외하며, 릴리스에는 시험을 거친 정적 파일과 SHA-256 체크섬을 포함한다.
 
-## 7. 개발 이력 및 기여
+[브라우저 시험 환경](hardware-handover/web/white-studio-minimal/README.md)
 
-| 단계 | 기여 및 범위 |
+## 소스 구조
+
+| 경로 | 내용 |
+| --- | --- |
+| [`hardware-handover/firmware/AccessibleDial/`](hardware-handover/firmware/AccessibleDial/) | 현재 Sender·Receiver 펌웨어 |
+| [`hardware-handover/web/white-studio-minimal/`](hardware-handover/web/white-studio-minimal/) | 현재 SIL 시뮬레이터 |
+| [`tools/angle-input-porting/`](tools/angle-input-porting/) | 각도 CSV 재생 및 어댑터 시험 |
+| [`tools/hardware-validation/`](tools/hardware-validation/) | Receiver 진단 및 음향 시험 도구 |
+| [`docs/portfolio/`](docs/portfolio/) | 설계, 개발 이력, 시험 기록 |
+| `.github/workflows/` | 빌드, 회귀 시험, 릴리스 자동화 |
+
+루트의 `firmware/`, `web/`는 이전 버전의 스냅샷이다. 현재 통합 기준 소스는 `hardware-handover/`이다.
+
+## 검증 범위 및 남은 작업
+
+- 실측 회전 데이터와 Sender 상태 머신 및 LCD 연동
+- RGB 광량·PWM 파형, Matrix 실제 픽셀 출력, Buzzer 청음 및 음향 계측
+- CdS 조도 센서, 터치 입력, MQTT 및 Node-RED 실물 연동
+- 장시간 안정성 및 사용자 접근성 평가, 능동형 햅틱 별도 검증
+
+REAL CUBE는 현재 범위에서 제외한다. 접근성은 설계 목표이며 인증 또는 사용자 평가를 완료했다는 의미는 아니다.
+
+## 담당 업무
+
+소프트웨어 및 인터페이스 통합: 요구사항 정의, 회전 인터페이스와 제어 로직 설계, 펌웨어·웹 통합, 시험 및 릴리스 관리, 하드웨어 연동 지원.
+
+[담당 업무](CONTRIBUTIONS.md) · [개발 이력](docs/portfolio/DEVELOPMENT_MILESTONES.md) · [하드웨어 인수인계](hardware-handover/START_HERE_KR.md)
+
+
+[독립 개발 V2 소스 및 검증 기록](releases/independent-v2/README_KR.md)
+
+<!-- AD-BLE-TECHNICAL-NOTE-START -->
+### 추가 기술 자료
+
+- [독립형 BLE 아키텍처 및 응답 지연 분석](docs/portfolio/BLE_STANDALONE_ARCHITECTURE.md)
+- [기술 세미나 발표자료(PPTX)](docs/portfolio/presentation/Accessible_Dial_Technical_Seminar.pptx)
+<!-- AD-BLE-TECHNICAL-NOTE-END -->
+
+<!-- AD-INDIVIDUAL-CONTRIBUTIONS-START -->
+## Appendix — 프로젝트 기여도
+
+아주대학교 전자공학과
+
+| 구성원 | 담당 업무 |
 |---|---|
-| 12월 5일 · 포팅 키트 V2 | 본인: 각도 입력 어댑터, CSV Replay, WASM/SIL 시험 및 인수인계 |
-| 조원 공유판 `haptic25.zip` | 조원: 각도 입력, LCD, USB/BLE 및 참조 햅틱 인터페이스 제공. 실제 모터 제어 원본 미포함 |
-| LCD Stability V2 | 본인: 원본 16화면·89메뉴 복원, LCD 버퍼링 및 화면 복귀 처리 |
-| 12월 7일 · BLE 통합 | 본인: 송수신 통합, Matrix 좌표 보정, 음향·조도 처리, `word()` 충돌 13곳 수정 및 팀 전달 |
-| 12월 10일 · R3.1 | 기존 통합판을 바탕으로 AI 지원을 활용한 후속 호스트 연구 및 검증 |
+| 김도현 | 콘셉트 구체화, 시스템 아키텍처, UI/UX, 응용 펌웨어, UI 상태 머신, BLE/MQTT/Node-RED, WebAssembly/SIL, 시스템 통합, 최적화, 검증 및 기술 문서화 |
+| 윤태건 | 초기 아이디어 제안, 회전 각도 감지, 각도 제어 및 모터 기반 햅틱 피드백 구현 |
+| 공동 | 디버깅 및 트러블슈팅 |
 
-소프트웨어 아키텍처, UI/UX, 로고, 음향·홍보 콘텐츠 작업과 공동개발 범위는 [기여 기록](CONTRIBUTIONS.md)에 명시한다. 조원 제공 소스의 권리와 기존 라이선스는 유지한다. `HapticEngine.h`, `MotorController.hpp`는 보관 BLE 통합판에서 공유판 원본과 동일하다.
+세부 개발 이력 및 기여 범위는 [CONTRIBUTIONS.md](CONTRIBUTIONS.md)를 참고한다.
 
-<!-- ACCESSIBLE_DIAL_SOURCE_INDEX_START -->
-## 소스 및 검증 자료
-
-현재 브랜치 또는 이전 공개 커밋에 존재하는 파일로 연결한다. BLE 통합판과 R3.1 호스트 연구는 별도 구현이다.
-
-| 구분 | 자료 |
-|---|---|
-| Sender · input / 입력 | [angle_input.h (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/src/accessible_kit/angle_input.h) · [dial_logic.h (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/src/accessible_kit/dial_logic.h) · [AngleReplay.hpp (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/src/accessible_kit/AngleReplay.hpp) |
-| Sender · application / 상태 처리 | [AccessibleApp.cpp (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/AccessibleApp.cpp) · [AccessibleRuntime.hpp (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/AccessibleRuntime.hpp) · [white_ui_core.h (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/src/accessible_kit/white_ui_core.h) |
-| BLE / LCD / Receiver | [BleWire.h (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/BleWire.h) · [BufferedLCDPanel.h (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/BufferedLCDPanel.h) · [session.h (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/receiver/ble_central/src/session.h) · [board.h (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/receiver/ble_central/src/board.h) |
-| UI / Web / Media | [index.template.html (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/original_web/source/index.template.html) · [bauhaus.css (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/accessible/bauhaus.css) · [music.js (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/lab/music.js) · [studio-groove-16x9.mp4 (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/original_web/site/assets/media/studio-groove-16x9.mp4) · [studio-groove-9x16.mp4 (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/original_web/site/assets/media/studio-groove-9x16.mp4) · [DESIGN_GALLERY.md](docs/portfolio/DESIGN_GALLERY.md) |
-| Validation / 검증 | [DEMO_UI_TEST_RESULTS.txt (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/DEMO_UI_TEST_RESULTS.txt) · [DEMO_BLE_TEST_RESULTS.txt (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/DEMO_BLE_TEST_RESULTS.txt) · [MAC_UI_BUILD_EVIDENCE.txt (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/MAC_UI_BUILD_EVIDENCE.txt) · [HARDWARE_VALIDATION_20261207.md (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/docs/HARDWARE_VALIDATION_20261207.md) · [INTEGRATION_VALIDATION_20261207.md](docs/INTEGRATION_VALIDATION_20261207.md) · [RECEIVER_HARDWARE_VALIDATION.md](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [RELEASE_NOTES_20261207.md (이전 커밋)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/docs/RELEASE_NOTES_20261207.md) |
-| R3.1 | [ENGINEERING_GUIDE_KR.md](research/accessible-dial-r31-20261210/ENGINEERING_GUIDE_KR.md) · [consensus.py](research/accessible-dial-r31-20261210/research/rotary_consensus/src/consensus.py) · [qintent.py](research/accessible-dial-r31-20261210/research/qintent/src/qintent.py) · [models.py](research/accessible-dial-r31-20261210/research/r31/models.py) · [RUN_MODEL_TESTS.command](research/accessible-dial-r31-20261210/RUN_MODEL_TESTS.command) |
-
-[이전 상세 README](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/8efcaca4f6aaa23603cd127ed52b5ffe35f2af67/README_KO.md)
-
-<!-- ACCESSIBLE_DIAL_SOURCE_INDEX_END -->
+기존 소스의 저작권, 라이선스 및 재배포 조건은 유지한다.
+<!-- AD-INDIVIDUAL-CONTRIBUTIONS-END -->

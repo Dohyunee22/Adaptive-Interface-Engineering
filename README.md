@@ -1,18 +1,150 @@
-<p align="center">
-  <img src="docs/portfolio/media/accessible-dial-logo.svg" alt="Accessible Dial — White Edition" width="390" />
-</p>
-
 # Accessible Dial
 
 English | [한국어](README_KR.md)
 
-C++ · FreeRTOS · ESP32-S3 / ESP32 · BLE · WebAssembly
+<img src="docs/portfolio/media/white-studio-banner.svg" alt="Accessible Dial — White Studio" width="360" />
 
-Accessible Dial is an embedded systems course project that uses rotary and dwell input to control lighting and navigate menus. An ESP32-S3 processes angle input and drives the LCD; an ESP32 controls peripherals in response to BLE requests. The December 7 integration is the device baseline. Subsequent R3.1 work investigates input boundary handling and uncertainty between sensor samples in a separate host research environment.
+ESP32-S3 / ESP32 · Embedded C++ · WebAssembly · MQTT
 
-[Web SIL demo](https://accessible-dial-white.netlify.app/) · Hardware validation · [Contributions](CONTRIBUTIONS.md) · [R3.1 source](research/accessible-dial-r31-20261210/README.md)
+Rotary-first interaction · Shared firmware logic · Reproducible verification
 
-## 1. Architecture
+[![SIL build](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml/badge.svg?branch=portfolio-clean-20261207-220617)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml) [![Angle input tests](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml/badge.svg?branch=portfolio-clean-20261207-220617)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml)
+
+
+<!-- PORTFOLIO-OVERVIEW-START -->
+
+<!-- ACCESSIBLE_DIAL_README_OVERVIEW_START -->
+<!-- accessible-dial-r31-review:start -->
+## Rotary input research — December 10, 2026
+
+The December 7 firmware remains the hardware reference. The follow-up work uses a separate host replay to test the rotary input path without sending new commands to the physical controller.
+
+| Version | Implementation |
+|---|---|
+| EndpointSync | Pass the current requested level to the angle adapter; separate outward residual at the end stops, reset the input reference on authoritative changes and distinguish a request from its ACK. |
+| R1 | Track possible `(angle, level, residual)` states under a bounded measurement error. Commit only if all candidate levels agree. |
+| R2 / Q-Intent | Use a 4×4 complex density matrix to classify stationary, fine, fast and repeated-reversal input. Direction-dependent unitary updates, dephasing and observation likelihoods run on a classical CPU. |
+| R3.1 / PathConsensus | Bound total travel between observations, including reversals with zero net displacement. Enumerate feasible paths or use a certificate; stop when a result cannot be certified within the work budget. |
+| TimedObserver | Accumulate interval-average displacement into 25 ms windows. Test constant-speed sampling at 5–100 ms intervals. |
+| VirtualPolicy | Hold ambiguous virtual targets; after 200 ms at the next observation or on specified faults, use the recorded baseline reference. Compare path-only, coherent and dephased policies. |
+
+```mermaid
+flowchart LR
+    A[Angle input] --> B[Existing C++ controller]
+    B --> C[Target and ACK]
+    A -. host replay .-> D[PathConsensus]
+    A -. host replay .-> E[TimedObserver / Q-Intent]
+    D --> F[Virtual decision comparison]
+    E --> F
+```
+
+The research model does not drive the original controller. The ±2-count measurement error and 8-count/ms travel bound are experimental assumptions, not measured sensor characteristics.
+
+| Host test | Recorded result |
+|---|---:|
+| EndpointSync / R1 / R3.1 unit tests | 17/17 · 12/12 · 16/16 |
+| R2 density updates / R3.1 irregular samples | 2,000 · 1,000 |
+| Small path enumeration / cadence comparisons | 2,592 · 126 |
+| Integrated replay / fault injection and recovery | 18/18 · 90/90 |
+| R3.1 replay rows / eligible rows | 2,934 / 2,862 |
+| Path quarantine / research contexts | 48 / 90 |
+| Net-displacement / path commits | 328 / 26 |
+| Coherent vs dephased class disagreements | 0 / 2,340 |
+| Virtual target disagreements between those policies | 0 |
+
+The 200 ms hold limit was evaluated on input events (maximum observed 205 ms), not as a hard real-time deadline. Fewer commits do not establish better intent accuracy: no independent physical labels were available. The experiment found no added control effect from coherence. The new algorithms have not been ported to the MCU or validated on hardware. The existing SIL and firmware test counts are not new physical test results.
+
+[EndpointSync](research/accessible-dial-r31-20261210/endpoint_sync/core/after/AngleReplay.hpp) · [R1](research/accessible-dial-r31-20261210/research/rotary_consensus/src/consensus.py) · [Q-Intent](research/accessible-dial-r31-20261210/research/qintent/src/qintent.py) · [R3.1](research/accessible-dial-r31-20261210/research/r31/models.py) · [Replay](research/accessible-dial-r31-20261210/research/r31/replay.cpp) · [Analysis](research/accessible-dial-r31-20261210/research/r31/analyze.py) · [Tests](research/accessible-dial-r31-20261210/RUN_MODEL_TESTS.command) · [Guide](research/accessible-dial-r31-20261210/ENGINEERING_GUIDE_KR.md)
+
+Run the independent Python models from the research directory:
+
+```bash
+cd research/accessible-dial-r31-20261210
+bash RUN_MODEL_TESTS.command
+```
+
+The full C++ replay requires the separate host package.
+
+<!-- accessible-dial-r31-review:end -->
+
+## Overview
+
+Accessible Dial is a rotary embedded interface for lighting, audio and local services. Rotation changes menus and settings; dwell input selects or confirms an action. The project uses an ESP32-S3 Sender, an ESP32 Receiver and a round LCD. The C++ UI also runs in a browser through WebAssembly.
+
+| Period | Work | Status |
+| --- | --- | --- |
+| 2026-11 to 2026-12-07 | Rotary UI, input processing, firmware, SIL, integration and debugging | Hardware Implementation: SUCCESS (developer report, December 7) |
+
+My work included the original UI and C++ state machine, Angle Input Porting Kit V2, browser SIL, and Sender/Receiver integration and debugging. The public V2 code and final integration records have different release scopes.
+
+[Virtual Lab](https://accessible-dial-white.netlify.app/) · [V2 guide](releases/independent-v2/README.md)
+
+![White Edition UI design](releases/independent-v2/docs/assets/original-ui-board.png)
+
+## Debugging and design decisions
+
+### 1. LCD refresh
+
+The original full boot frame required 225 transfer calls. Repeated refreshes also caused unnecessary display traffic. I retained the original renderer and compared the previous and current RGB565 strips in 16×16 tiles. Adjacent changed tiles are grouped into transfers; unchanged frames are skipped. The display worker retains the latest snapshot for recovery after a deferred update. Keeping the existing renderer avoids changing the UI while reducing display transfers.
+
+| Host test | Result |
+| --- | --- |
+| Full boot frame transfer calls | 225 → 15 (93.3% fewer) |
+| Unchanged frame | 0 tiles transmitted |
+| Buffered frames compared with reference | 260/260 matched |
+| Original renderer comparisons | 193/193 passed |
+
+The transfer count measures calls in the host test, not physical FPS or latency. Pixel comparison was used to check that the optimization preserved the original display.
+
+### 2. BLE state synchronization
+
+A brightness request and an applied output are different states. I separated the requested value from the Receiver-reported value and retained session checks. A PWM readback mismatch must not generate a successful ACK. This prevents the UI from treating a request as applied when the Receiver reports a different value. Connection loss and session expiry are handled separately from normal responses.
+
+| Test | Result |
+| --- | --- |
+| Sender/Receiver host integration | 9/9 passed |
+| PWM reported values (December 5 diagnostics) | 101/101 |
+| Repeated commands (same diagnostic sample) | 50/50 |
+| Applied-state responses (same diagnostic sequence) | 158/158 |
+
+The host tests use GATT and hardware substitutes. The UART values are diagnostic reports, not optical or electrical measurements.
+
+### 3. Rotary input and menu transitions
+
+Angle wraparound, reverse rotation and missing samples can cause unintended menu transitions. V2 separates input validation from UI state changes, resets input tracking on relevant mode changes and replays recorded samples through the existing C++ logic.
+
+| Test | Result |
+| --- | --- |
+| Bidirectional input trials | 1,000 passed |
+| Deterministic virtual events | 20,000 passed |
+| Service / ACK boundary sequences | 100 passed |
+| Original UI | 16 pages, 89 menu labels |
+| WASM reference CSV | 103 rows matched (97 + 6) |
+
+The same C++ state logic is used for WASM replay so that input traces can be checked without maintaining a second UI state machine. CSV replay also makes failing input sequences repeatable without a physical device.
+
+### Other integration fixes (2026-12-07)
+
+| Area | Change / test |
+| --- | --- |
+| LCD worker | Boot-fault recovery, deferred updates and latest-frame redraw |
+| Matrix | Nine-column cyclic alignment preserving 72 pixels; physical offset cause unconfirmed |
+| RGB / CdS | Separate logical brightness from PWM reporting; test optional sensor and polarity paths |
+| Audio | Restore MUSIC1; handle playback conditions, connection loss and session expiry |
+| Build | Resolve parser identifier conflicts; supplied ESP32-S3 build completed |
+
+## Features and architecture
+
+| Feature | Implementation |
+| --- | --- |
+| Rotary UI | Turn and dwell input; navigation and editing states |
+| Light | 0–100% logical brightness; 1/10/25% adjustment profiles |
+| Context | CdS input, preferences, presets, scenes and capsules |
+| Services | Timer, Stopwatch, Focus and Blocks |
+| Feedback | LCD, RGB, Matrix, Quiet, Secret Melody and Sound Sculpture |
+| Communication | BLE GATT, ACK and USB diagnostics |
+| Simulation | C++/WASM UI, CSV replay and virtual ACK |
+| Haptic semantics | Logical boundary, selection, confirmation and fault events; not active motor verification |
 
 ```mermaid
 flowchart LR
@@ -26,42 +158,208 @@ flowchart LR
     I -. Regression .-> C
 ```
 
-The Sender converts angle samples into rotary movement and updates menu state, LCD snapshots and output requests. The Receiver manages RGB PWM, the LED matrix, buzzer and CdS sensor. The earlier MQTT/Node-RED implementation is a separate reference path, not a required stage of the BLE connection.
+The earlier MQTT/Node-RED route and the final BLE route are separate. The virtual lab tests logical state and does not reproduce the final physical output.
 
-| Component | Source |
+## Software and dependencies
+
+| Function / module | Role |
+| --- | --- |
+| `AngleInput::update()` | Validate samples and track angle continuity |
+| `AnglePort::Adapter::sample()` | Convert angle input to logical events |
+| `DialLogic` | Rotary increments and setting values |
+| `CalmInput::Gate::filter()` | Filter navigation input |
+| `RotaryUI` | Menu and editing states |
+| `white_ui_core.h` / `white_ui_view.h` | UI state and view |
+| `replayInit()` / `replayAngle()` | Initialize and replay input |
+| `replayStatus()` / `replayMoved()` | Tracking and motion state |
+| `replay.cjs` | Read CSV and run WASM |
+
+C++17, WebAssembly, HTML/CSS, JavaScript, Node.js and Python unittest are used for software simulation and tests. The final integration uses Arduino/C++ with PlatformIO. Versions below are from the December 7 integration configuration, not the public SIL install requirements.
+
+| Platform / library | Version |
+| --- | --- |
+| Espressif32 | 6.9.0 |
+| Adafruit GFX | 1.11.11 |
+| Adafruit GC9A01A | 1.1.1 |
+| Adafruit BusIO | 1.16.2 |
+| NimBLE-Arduino | 1.4.3 |
+| Adafruit IS31FL3731 | 2.0.2 |
+
+## Run the public SIL
+
+Requirements: Git, Bash, Node.js, a host C++ compiler, and Clang/LLD with WebAssembly support.
+
+The WASM binary is generated locally using `bash build.sh` before running the tests.
+
+```bash
+git clone https://github.com/Dohyunee22/Adaptive-Interface-Engineering.git
+cd Adaptive-Interface-Engineering/releases/independent-v2/sil
+bash build.sh
+bash test.sh
+node replay.cjs samples/synthetic_wrap_degrees.csv degrees normal
+```
+
+CSV columns: `ms,angle,valid`. The output records input increments, UI page, requested/virtually applied values and service state. These commands run software tests only.
+
+## Development and verification records
+
+| Date | Work |
+| --- | --- |
+| Initial development | Rotary UI, C++ state machine, White Edition design and web SIL |
+| 2026-12-05 | V2 input porting kit; independent implementation, tests and documentation |
+| 2026-12-07 | Original UI restoration, Sender/Receiver integration, LCD and BLE debugging, output fixes |
+
+The supplied ESP32-S3 build log records RAM 80,340/327,680 B (24.5%) and flash 1,059,569/1,966,080 B (53.9%). Hardware integration was reported successful by the developer on December 7. Host/SIL tests, diagnostic UART records and physical operation reports are separate. Active motor/FOC testing is outside the final demo package; optical, electrical and acoustic measurements are not established by these records.
+
+The December 7 supplied integration package contains `DEMO_KR.md`, `DEMO_UI_TEST_RESULTS.txt`, `DEMO_BLE_TEST_RESULTS.txt` and `MAC_UI_BUILD_EVIDENCE.txt`. An earlier integration ZIP is stored in the private archive. Public V2 tests and source are provided separately. Test counts from overlapping scopes are not added together. The matrix displacement cause and instrumented device performance remain open verification items.
+
+## Repository and documentation
+
+```text
+firmware/                 Embedded source
+hardware-handover/        Historical handover records
+web/                      Web UI and simulation
+docs/                     Design and test documentation
+tools/                    Development and test tools
+validation/               Validation records
+releases/independent-v2/  Independent V2
+```
+
+[Architecture](docs/ARCHITECTURE.md) · [Algorithms](docs/ALGORITHMS.md) · [Design gallery](docs/portfolio/DESIGN_GALLERY.md) · [Web engineering](docs/portfolio/WEB_ENGINEERING.md) · [Hardware diagnostics](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [V2 validation](releases/independent-v2/docs/VALIDATION.md) · [Contributions](CONTRIBUTIONS.md) · [Changelog](CHANGELOG.md)
+
+Existing licenses, source credits and third-party notices apply unchanged.
+<!-- ACCESSIBLE_DIAL_README_OVERVIEW_END -->
+
+---
+
+> The following sections record earlier development stages. MQTT architecture and previously unverified items describe those stages; see the overview above for the final BLE integration scope.
+
+## Engineering Overview
+
+Accessible Dial is a rotary human-machine interface
+project combining embedded software, accessible
+interaction design, display rendering, context-aware
+services, and software-in-the-loop validation.
+
+The portfolio focuses on software architecture,
+interaction engineering, integration, and
+reproducible verification.
+
+## Engineering Contributions
+
+| Domain | Scope |
 |---|---|
-| Angle input and residual | angle_input.h, dial_logic.h |
-| Menu and state transitions | white_ui_core.h, AccessibleRuntime.hpp |
-| BLE and session | BleWire.h, session.h |
-| LCD | BufferedLCDPanel.h |
-| Receiver outputs | board.h |
+| HMI Engineering | Rotary and dwell-based interaction |
+| Software Architecture | State machines and modular services |
+| Embedded Software | ESP32 application integration |
+| Display Engineering | Buffered RGB565 rendering |
+| Communication | BLE, USB and Receiver integration |
+| Context Awareness | Ambient sensing and recommendations |
+| Verification | Deterministic SIL and regression tests |
+| Documentation | Technical evidence and handover records |
 
-## 2. Interaction and display
+## Implemented Application Features
 
-![White Edition UI design](releases/independent-v2/docs/assets/original-ui-board.png)
+- Continuous brightness control
+- Rotary and dwell-based navigation
+- 16 UI pages and 89 menu options
+- Context-aware ambient recommendations
+- Persistent timer and stopwatch
+- Presets and session management
+- LED matrix and audio feedback
+- Blocks game
+- Input validation and fault recovery
+- Browser-based virtual laboratory
 
-The White Edition LCD and web interface use geometric icons and colors inspired by Bauhaus design. Menus, value changes and selection share the rotary/dwell interaction. The display and audio cues report selection and output state; Quiet mode limits audio feedback.
+## Validation Highlights
 
-| Feature | Implementation |
-|---|---|
-| Rotary UI | 16 pages, 89 menu labels, sensitivity settings |
-| Lighting | 0–100% logical brightness, RGB PWM and acknowledgment |
-| Ambient light | CdS sensor, recommendation preview and user approval |
-| Peripherals | 72-pixel LED matrix, buzzer, Sound Sculpture, Secret Melody |
-| Local services | Focus/countdown timer, stopwatch, presets, capsules, Blocks |
-| SIL | Virtual sensors, CSV replay and browser interface |
+| Verification | Recorded Result |
+|---|---:|
+| Original renderer comparisons | 193/193 PASS |
+| Buffered RGB565 comparisons | 260/260 PASS |
+| WASM reference comparisons | 103/103 PASS |
+| Bidirectional input trials | 1,000 PASS |
+| Boundary sequences | 100 PASS |
+| Virtual UI events | 20,000 PASS |
+| Offline event mappings | 39 PASS |
+| Virtual profile cases | 606 PASS |
+| Synthetic state transitions | 10,000 PASS |
 
-[Design gallery](docs/portfolio/DESIGN_GALLERY.md) · Web UI source · Stylesheet · Audio UI · Studio Groove landscape · Portrait
+## Display Optimization
 
-<img src="docs/portfolio/media/white-studio-banner.svg" alt="Accessible Dial — White Studio" width="360" />
+| Metric | Before | After |
+|---|---:|---:|
+| Full-frame transfer calls | 225 | 15 |
 
-[![SIL build](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml/badge.svg?branch=portfolio-clean-20261207-220617)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml)
+**93.3% fewer transfer calls.**
 
-[![Angle input tests](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml/badge.svg?branch=portfolio-clean-20261207-220617)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml)
+This represents a rendering transfer-count
+reduction, not a measured latency improvement.
+
+## Embedded Resource Utilization
+
+| Resource | Used | Available | Utilization |
+|---|---:|---:|---:|
+| RAM | 80,340 B | 327,680 B | 24.5% |
+| Program flash | 1,059,569 B | 1,966,080 B | 53.9% |
+
+Target: ESP32-S3 / Arduino / PlatformIO.
+
+## Validation Scope
+
+The selected LCD and UI baseline was reported
+to operate successfully on physical hardware.
+
+Host-side and SIL results are distinguished
+from physical hardware measurements.
+Physical motor performance and complete
+end-to-end acceptance are not established
+by these software tests.
+
+[Integration validation report](docs/INTEGRATION_VALIDATION_20261207.md)
+
+## Collaboration and Attribution
+
+Accessible Dial includes collaborative development.
+
+This repository documents individual software
+contributions and shared integration results
+without claiming sole authorship of the system.
+
+Collaborator-owned motor-control implementations,
+private firmware archives, calibration data,
+and flash backups are excluded from this update.
+
+Existing licenses and attribution requirements
+remain applicable.
+
+<!-- PORTFOLIO-OVERVIEW-END -->
+
+## SIL v1.1.0 — December 5 development record
+
+Accessible Dial is a rotary interface developed for an embedded systems course in 2026. A single dial navigates menus, adjusts connected-device settings and operates local applications. Input handling and output state are separated so the interaction logic can be tested before integrating physical peripherals.
+
+The browser lab uses selected firmware C++ modules compiled to WebAssembly for software-in-the-loop (SIL) testing.
+
+**Milestone as of December 5, 2026:** SIL v1.1.0 verified; both ESP32 targets built; partial USB-only Receiver bench validation recorded on December 5, 2026. Physical Sender integration and full system acceptance were pending at this stage.
+
+| Target builds | Receiver setting sweep | Repeated commands | Audio audition |
+| :---: | :---: | :---: | :---: |
+| **2 / 2** | **101 / 101** | **50 / 50** | **29 patterns × 3 completed cycles** |
+
+[Hardware evidence](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [Diagnostic tools](tools/hardware-validation/README.md)
+
+## Demo
 
 <a href="https://accessible-dial-white.netlify.app/">
   <img src="docs/portfolio/media/sil-light-preview.png" alt="SIL demo: rotary controls, LCD and virtual brightness" width="680" />
 </a>
+
+[Open virtual lab](https://accessible-dial-white.netlify.app/) · [Download SIL v1.1.0](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/releases/tag/sil-v1.1.0) · [Design gallery](docs/portfolio/DESIGN_GALLERY.md)
+
+*Source-built SIL screenshot. Rotate the dial to navigate, change brightness or use Timer, Stopwatch and Blocks.*
+
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -73,126 +371,114 @@ flowchart LR
     C -. Shared modules .-> W[WASM / SIL lab]
 ```
 
-## 3. Firmware
+The diagram shows the intended firmware structure and its shared SIL model. The ESP32-S3 Sender owns interaction and display state; the ESP32 Receiver owns connected outputs and state reports. The browser supplies virtual input, time and receiver reports. Physical MQTT integration is not yet verified.
 
-### Input and tasks
+## Implementation
 
-Input handling covers angle wrap, direction reversal, invalid samples and half-turn ambiguity. The existing input handler resets its reference after a sample gap greater than 100 ms. The application uses a fixed 32-entry event queue and a statically allocated FreeRTOS task. State processing and display output are separated through snapshots; the queue and snapshots are protected by locks.
+- **Input ownership.** The active mode determines whether rotation browses pages, changes a value or controls a local application. Running timers and games consume their own input.
+- **Request and report.** Requested brightness and confirmed brightness are separate states. A matching report updates the confirmed value; stale reports and link failures are handled by the state logic.
+- **Shared controller.** The SIL build uses 15 common headers from the maintained firmware tree. An offline angle replay tool exercises the same UI model using timestamped CSV samples.
 
-### BLE requests and acknowledgments
+[Controller notes](docs/portfolio/ENGINEERING_CASE_STUDY.md) · [Firmware and source layout](docs/portfolio/SOURCE_OWNERSHIP.md) · [Angle replay](tools/angle-input-porting/README.md)
 
-```mermaid
-sequenceDiagram
-  participant S as Sender
-  participant R as Receiver
-  participant O as 출력 제어기
-  R->>S: 장치 식별, 역할, 세션 개설
-  R->>S: 애플리케이션 상태 조회
-  S-->>R: 세션, 요청 ID, 목표값
-  R->>O: 밝기 적용
-  O-->>R: PWM Readback
-  alt 목표값 일치
-    R->>S: 세션 및 요청 ID와 ACK
-    S-->>R: ACK 승인 또는 거절
-  else 목표값 불일치
-    Note over R,O: 성공 ACK 미전송
-  end
-  R->>S: Heartbeat 및 센서·지원 기능 보고
-```
+## Verification
 
-Requested output and confirmed output are stored separately. ACK processing checks the session token, connection epoch and request ID. The receiver ownership lease is 2,200 ms; expiry clears the matrix and stops audio. PWM readback checks the output setting, not measured light intensity.
+### Software-in-the-loop — v1.1.0
 
-### LCD output
-
-The renderer compares 240×16 RGB565 strips and sends only changed 16×16 tiles. Recorded strip-buffer memory use is 15,872 bytes. In the host tests, duplicate frames generated no transfers, and boot transfers dropped from 225 to 15. Matrix column correction, display power transitions and audio state were also tested.
-
-## 4. Rotary input research (R3.1)
-
-December 10, 2026. At maximum brightness, continued outward rotation could leave a residual that delayed the next inward input. EndpointSync addresses this boundary case. The subsequent models examine feasible motion paths between observations and classify motion patterns.
-
-| Model | Implementation |
+| Check | Coverage |
 |---|---|
-| EndpointSync | Boundary residuals and target synchronization |
-| R1 / PathConsensus | Feasible states and paths under assumed error and travel bounds |
-| Q-Intent | 4×4 complex density matrix for stationary, fine, fast and repeated-reversal motion |
-| TimedObserver | Normalization to 25 ms windows |
-| VirtualPolicy | Commit a virtual target only on agreement; hold or refer to baseline records on ambiguity or computation limits |
+| Core regression | 5 suites; 20,000 fixed-seed virtual events |
+| Menu navigation | 88 non-Light routes, including guarded actions |
+| ACK boundary | 100 timer, stopwatch and game exit sequences |
+| Chromium | Desktop and mobile interaction, app locks and virtual ACK |
 
-R3.1 analyzes host replay records that include the EndpointSync correction. The research models have not been deployed to the device firmware or the web demo. Q-Intent uses mathematical tools from quantum information theory on a conventional CPU, not quantum hardware.
+[Release CI run](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47157536520) · [Test records](docs/portfolio/VERIFICATION.md)
 
-[Research overview](docs/research/accessible-dial-r31/OVERVIEW_EN.md) · [Engineering notes (Korean)](research/accessible-dial-r31-20261210/ENGINEERING_GUIDE_KR.md) · [Source and tests](research/accessible-dial-r31-20261210/README.md)
+### Target build and Receiver bench — 2026-12-05
 
-## 5. Validation records
+| Check | Result | Evidence scope |
+|---|---:|---|
+| ESP32-S3 Sender target build | PASS | Cross-compilation; RAM 7.4%, program flash 14.3% |
+| ESP32 Receiver target build | PASS | Cross-compilation; RAM 8.7%, program flash 30.7% |
+| Kepler-ESP-A deployment | PASS | Upload, flash-write verification and earlier startup logs |
+| PWM setting sweep | 101/101 | UART-reported setting and 8-bit duty value |
+| Repeated setting commands | 50/50 | Observed command-level success in this trial |
+| Applied records | 158/158 | Sequence continuity and Matrix status reported as `ok` |
+| Audio audition | 87 completed executions | 29 patterns across 3 complete cycles in a temporary test build |
 
-### December 7 integration
+The Receiver transcript contains 188 passing records from a partial diagnostic run. These overlapping counts are not independent reliability trials. PWM duty reports do not establish measured waveforms or optical output; audio completion does not establish acoustic accuracy. The temporary audition build was replaced by the standard diagnostic firmware; the last restore log ends at reset.
 
-| Host/SIL test | Recorded result |
-|---|---:|
-| Reference renderer / RGB565 frames | 193/193 · 260/260 |
-| WASM sample replay | 103 matching rows |
-| Bidirectional input / transition and ACK boundaries | 1,000 · 100 |
-| Non-light menu routes | 88 reached (including guards) |
-| Deterministic virtual events | 20,000 PASS |
-| BLE host integration | 9/9 |
-| Sender / Receiver target compilation | macOS record 2/2 |
+[Detailed bench report](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [Receiver result records](docs/portfolio/evidence/2026-12-05/receiver_partial_results.csv) · [Reproducible USB diagnostics](tools/hardware-validation/README.md)
 
-Developer-reported hardware validation covers rotary input and LCD, RGB/PWM, matrix, buzzer, CdS, touch, BLE and MQTT/Node-RED, extended operation and accessibility evaluation. The published records establish the available evidence; raw measurements are not independently verified here. Active haptics were reported as tested separately. Motor output is disabled in the archived BLE firmware, so this is not evidence of integrated active motor control or motor safety.
+### Acceptance status
 
-UI test log · BLE test log · Mac build · Hardware record
+- **Verified within recorded scope:** SIL regression, both target builds, Receiver upload/startup and the recorded UART command tests.
+- **Pending:** physical RGB/Matrix and acoustic measurements, touch response, CdS ambient sensing, Sender rotary/LCD integration, live MQTT/Node-RED communication, long-duration stability and active haptics.
+- **Excluded:** REAL CUBE environmental sensing. CdS remains the planned ambient-light input.
 
-### December 10 research
+SIL release evidence, bench evidence and final system acceptance are maintained separately.
 
-| Host test | Result |
-|---|---:|
-| EndpointSync / R1 / R3.1 unit tests | 17/17 · 12/12 · 16/16 |
-| R2 density matrix updates | 2,000 |
-| Reduced path / cadence comparisons | 2,592 · 126 |
-| Integrated replay and baseline equality | 18/18 |
-| Malformed input rejection / observer fault recovery | 4/4 · 90/90 |
+## Build & run — SIL
 
-These are records from the full host research package. Regression tests overlapping the December 7 suite are not added to its totals. The path model stopped making decisions in 48 of 90 contexts. Keeping or removing coherence changed neither the maximum-score class across 2,340 classifications nor the virtual policy targets. An additional control benefit or human-intent accuracy has not been established.
-
-## 6. Reproduction
-
-For the existing integration, see the baseline source and web build notes.
-
-The complete December 7 reproduction package is not present in the current tree. Archived source links may point to earlier commits.
-
-Run the independent public R3.1 Python model tests from the repository root:
+Requirements: clang++ with wasm32 support, wasm-ld, Node.js 22 and Python 3.
 
 ```bash
-cd research/accessible-dial-r31-20261210
-bash RUN_MODEL_TESTS.command
+cd hardware-handover/web/white-studio-minimal
+bash build.sh
+bash test.sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
-Full C++ replay requires the fixtures and traces of the separate host package. README changes do not redeploy the web demo. Release notes
+Open http://127.0.0.1:8000. Generated HTML and WASM are kept out of Git; tagged SIL releases package the tested site with a SHA-256 checksum.
 
-## 7. Development and attribution
+[Browser test setup](hardware-handover/web/white-studio-minimal/README.md) · [Hardware scope](docs/portfolio/HARDWARE_AND_ADAPTIVE_IOT.md) · [Source layout](docs/portfolio/SOURCE_OWNERSHIP.md)
 
-| Stage | Contribution and scope |
+## Project scope
+
+Software and interface integration: interaction requirements, controller and browser integration, test coordination and release preparation. [Project responsibilities](CONTRIBUTIONS.md) · [Development history](docs/portfolio/DEVELOPMENT_MILESTONES.md)
+
+## Hardware demonstration — 2026-12-05
+
+The Receiver completed a full USB bench demonstration.
+
+| Validation | Result |
 |---|---|
-| Dec 5 · Porting kit V2 | Portfolio author: angle adapter, CSV replay, WASM/SIL tests and handover |
-| Teammate's `haptic25.zip` | Teammate: angle input, LCD, USB/BLE and reference haptic interface; no original motor-control source in the shared archive |
-| LCD Stability V2 | Portfolio author: restoration of 16 pages and 89 labels, LCD buffering and screen recovery |
-| Dec 7 · BLE integration | Portfolio author: Sender/Receiver integration, matrix position correction, audio/ambient handling, correction of 13 `word()` identifier conflicts and handover |
-| Dec 10 · R3.1 | AI-assisted follow-up host research and validation based on the existing integration |
+| Matrix detection recovery | PASS |
+| Applied command responses | 70/70 |
+| Matrix mode selection | 15/15 |
+| Audio audition | 29 patterns x 2 cycles |
+| Invalid input rejection | 3/3 |
+| State preservation | PASS |
+| Full demonstration | EXIT 0 |
 
-See [CONTRIBUTIONS.md](CONTRIBUTIONS.md) for software architecture, UI/UX, logo, audio and promotional work, and shared contributions. Existing licenses and teammate source rights remain unchanged. `HapticEngine.h` and `MotorController.hpp` in the archived BLE integration are unchanged from the shared source.
+The second demonstration was interrupted by USB
+disconnection after audio playback. Touch remained disabled.
+Physical optical and acoustic acceptance remains pending.
 
-<!-- ACCESSIBLE_DIAL_SOURCE_INDEX_START -->
-## Source and validation references
+[Detailed validation](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md)
 
-Links refer to the actual tracked path or an earlier public commit. The BLE snapshot and the R3.1 host models are separate.
 
-| Area | Files |
+[Independent V2 source and validation](releases/independent-v2/README.md)
+
+<!-- AD-BLE-TECHNICAL-NOTE-START -->
+### Technical resources
+
+- [Standalone BLE architecture and response-latency analysis](docs/portfolio/BLE_STANDALONE_ARCHITECTURE.md)
+- [Technical seminar slides (PPTX)](docs/portfolio/presentation/Accessible_Dial_Technical_Seminar.pptx)
+<!-- AD-BLE-TECHNICAL-NOTE-END -->
+
+<!-- AD-INDIVIDUAL-CONTRIBUTIONS-START -->
+## Appendix — Project Contributions
+
+Department of Electrical and Computer Engineering, Ajou University.
+
+| Contributor | Contribution |
 |---|---|
-| Sender · input | [angle_input.h (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/src/accessible_kit/angle_input.h) · [dial_logic.h (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/src/accessible_kit/dial_logic.h) · [AngleReplay.hpp (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/src/accessible_kit/AngleReplay.hpp) |
-| Sender · application | [AccessibleApp.cpp (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/AccessibleApp.cpp) · [AccessibleRuntime.hpp (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/AccessibleRuntime.hpp) · [white_ui_core.h (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/src/accessible_kit/white_ui_core.h) |
-| BLE | [BleWire.h (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/BleWire.h) · [BufferedLCDPanel.h (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/firmware/HapticKnobAutoTune/BufferedLCDPanel.h) · [session.h (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/receiver/ble_central/src/session.h) · [board.h (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/receiver/ble_central/src/board.h) |
-| UI | [index.template.html (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/original_web/source/index.template.html) · [bauhaus.css (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/accessible/bauhaus.css) · [music.js (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/lab/music.js) · [studio-groove-16x9.mp4 (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/original_web/site/assets/media/studio-groove-16x9.mp4) · [studio-groove-9x16.mp4 (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/original_web/site/assets/media/studio-groove-9x16.mp4) · [DESIGN_GALLERY.md](docs/portfolio/DESIGN_GALLERY.md) |
-| Validation | [DEMO_UI_TEST_RESULTS.txt (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/DEMO_UI_TEST_RESULTS.txt) · [DEMO_BLE_TEST_RESULTS.txt (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/DEMO_BLE_TEST_RESULTS.txt) · [MAC_UI_BUILD_EVIDENCE.txt (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/releases/2026-12-07-hardware-verified/MAC_UI_BUILD_EVIDENCE.txt) · [HARDWARE_VALIDATION_20261207.md (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/docs/HARDWARE_VALIDATION_20261207.md) · [INTEGRATION_VALIDATION_20261207.md](docs/INTEGRATION_VALIDATION_20261207.md) · [RECEIVER_HARDWARE_VALIDATION.md](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [RELEASE_NOTES_20261207.md (archive)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/c15c62e625afd09840a93e35e6aee27edafa7dcd/docs/RELEASE_NOTES_20261207.md) |
-| R3.1 | [ENGINEERING_GUIDE_KR.md](research/accessible-dial-r31-20261210/ENGINEERING_GUIDE_KR.md) · [consensus.py](research/accessible-dial-r31-20261210/research/rotary_consensus/src/consensus.py) · [qintent.py](research/accessible-dial-r31-20261210/research/qintent/src/qintent.py) · [models.py](research/accessible-dial-r31-20261210/research/r31/models.py) · [RUN_MODEL_TESTS.command](research/accessible-dial-r31-20261210/RUN_MODEL_TESTS.command) |
+| Kim Dohyeon (김도현) | Concept development, system architecture, UI/UX, application firmware, UI state machine, BLE/MQTT/Node-RED, WebAssembly/SIL, system integration, optimization, validation and technical documentation |
+| Yoon Taegeon (윤태건) | Original idea, angle sensing, angle control and motor-based haptic feedback |
+| Shared | Debugging and troubleshooting |
 
-[Earlier detailed README](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/blob/8efcaca4f6aaa23603cd127ed52b5ffe35f2af67/README.md)
+See [CONTRIBUTIONS.md](CONTRIBUTIONS.md) for detailed development history and contribution scope.
 
-<!-- ACCESSIBLE_DIAL_SOURCE_INDEX_END -->
+Existing source credits, licenses and redistribution conditions remain applicable.
+<!-- AD-INDIVIDUAL-CONTRIBUTIONS-END -->
